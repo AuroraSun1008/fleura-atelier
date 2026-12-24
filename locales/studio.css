@@ -1,0 +1,107 @@
+/* The translated names run longer than the original two-character controls. */
+:lang(en) #studio :is(.tabbar,.studio-left button,.branch,.output-tools,#stem-tools .empty){letter-spacing:0}
+:lang(en) #studio .tabbar{gap:6px;font-size:clamp(12px,1.1vw,14px)}
+:lang(en) #studio .branch{gap:8px;line-height:1.32;overflow-wrap:anywhere}
+:lang(en) #studio .branch :is(.thumb,.crop){flex-shrink:0}
+:lang(en) #studio .swatch{justify-content:flex-start;letter-spacing:0}
+:lang(en) #studio .swatch-name{
+  max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden
+}
+:lang(en) #studio #stem-tools .empty{line-height:1.35;text-align:center}
+:lang(en) #studio #orbit{white-space:nowrap}
+:lang(en) #studio #inspector .edit-heading{gap:8px}
+:lang(en) #studio #focus-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:lang(en) #studio #replace-flower{flex-shrink:0;margin:0;width:66px}
+:lang(en) #studio .branch-panel .edit-heading{display:grid;grid-template-columns:auto 1fr auto}
+:lang(en) #studio .branch-panel #focus-name{grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
+:lang(en) #studio .branch-panel #replace-flower{justify-self:center}
+:lang(en) #studio .branch-panel #rose-controls>div{display:grid;grid-template-columns:1fr 1fr}
+:lang(en) #studio .branch-panel #crystal-controls button{font-size:11px}
+:lang(en) #studio #layers-button{letter-spacing:0}
+:lang(en) #works .saved-row{flex-wrap:wrap;gap:4px}
+:lang(en) #notice{width:max-content;max-width:92vw;white-space:normal;line-height:1.4;text-align:center}
+:lang(en) #finishing .finish-controls{flex-wrap:wrap;gap:12px}
+:lang(en) #finishing #finish-config{overflow-wrap:anywhere}
+:lang(en) #finishing #finish-close{margin-right:0}
+
+/* Center the title where both the title and actions fit. */
+#unfold header div{max-width:calc(100% - 580px)}
+#unfold header strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#unfold header .language{min-width:34px;padding:5px 6px;font-size:12px;border:1px solid var(--line);border-radius:20px}
+#unfold .uf-center nav{flex-wrap:wrap;row-gap:0;padding:5px 0}
+:lang(en) #unfold header strong{letter-spacing:0}
+:lang(en) #unfold .uf-list span,:lang(en) #unfold .uf-side h2{overflow-wrap:anywhere}
+:lang(en) #unfold .uf-side small{letter-spacing:.06em}
+:lang(en) #unfold .uf-center nav{gap:0 clamp(10px,1.35vw,20px)}
+:lang(en) #unfold .uf-card p{font-variant-numeric:tabular-nums;line-height:1.45}
+:lang(en) #unfold .uf-side :is(.uf-note,a){line-height:1.5;overflow-wrap:anywhere}
+@media (min-width:781px) and (max-width:1300px){
+  #unfold header div{position:static;transform:none;margin:0 auto 0 3vw;text-align:left}
+  #unfold header section{gap:clamp(10px,1.4vw,18px)}
+}
+@media (min-width:1301px){
+  #unfold header div{max-width:calc(92vw - 920px)}
+}
+@media (min-width:901px) and (max-width:1180px){
+  :lang(en) #studio .board-actions{gap:0}
+  :lang(en) #studio #orbit{padding:0 9px;font-size:12px}
+  :lang(en) #studio #swatches[data-type=botanical]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px),(max-aspect-ratio:3/4){
+  :lang(en) #studio .swatch-name{-webkit-line-clamp:2}
+  :lang(en) #studio .swatch{width:clamp(88px,22vw,112px)}
+  :lang(en) #studio .studio-nav{gap:6px}
+  :lang(en) #studio :is(.studio-left,.output-tools){gap:clamp(8px,2vw,16px)}
+  :lang(en) #studio #stem-tools{max-width:96%}
+  :lang(en) #studio #stem-tools .empty{font-size:11px}
+  :lang(en) #studio #rose-controls>div{gap:1px;font-size:11px}
+  :lang(en) #studio #rose-controls button{flex:auto}
+  :lang(en) #studio #part-choice{width:44%;left:38%}
+}
+@media (max-width:780px),(max-aspect-ratio:3/4){
+  #unfold header section{gap:clamp(6px,2vw,14px)}
+  #unfold .uf-grid .uf-side{grid-template-columns:minmax(80px,31%) minmax(0,1fr)}
+  #unfold .uf-grid .uf-controls{min-width:0}
+  :lang(en) #unfold .uf-left nav{min-width:91px}
+  :lang(en) #unfold .uf-list button{min-width:94px}
+  :lang(en) #unfold .uf-list span{
+    max-width:90px;line-height:1.2;white-space:normal;display:-webkit-box;
+    -webkit-box-orient:vertical;-webkit-line-clamp:2
+  }
+  :lang(en) #unfold .uf-center nav{font-size:11px;gap:0 10px}
+  :lang(en) #unfold .uf-center nav button{padding:6px 0}
+  :lang(en) #unfold .uf-hint{line-height:1.35}
+}
+@media (max-width:620px){
+  :lang(en) #studio .studio-nav{display:grid;grid-template-columns:1fr;gap:4px;padding:6px 4vw}
+  :lang(en) #studio :is(.studio-left,.output-tools){justify-content:space-between}
+  :lang(en) #studio .output-tools .preview{padding:6px 12px}
+  :lang(en) #studio .studio-left button,:lang(en) #studio .output-tools button{font-size:12px}
+}
+@media (max-width:475px){
+  :lang(en) #studio #orbit{font-size:0;gap:0;width:32px}
+  :lang(en) #studio #camera-bar{gap:4px}
+  :lang(en) #studio #camera-bar button{padding-left:4px}
+  :lang(en) #studio #wrap-editor .edit-heading{font-size:12px}
+  :lang(en) #studio #filters{gap:2px;font-size:11px}
+  :lang(en) #album-actions button{padding:7px}
+}
+@media (max-width:390px){
+  #unfold header{font-size:11px;padding:0 2vw}
+  #unfold header .language{min-width:28px;font-size:11px;padding:4px 2px}
+  #unfold .uf-3d{font-size:10px;padding:8px 6px}
+  :lang(en) #unfold .uf-edit button{padding:7px 3px;font-size:11px}
+  :lang(en) #studio #wrap-editor #part-choice{position:static;width:100%;margin:4px 0}
+}
+@media (max-height:540px) and (orientation:landscape){
+  #studio.has-selection #look-back{top:48px;right:186px}
+  :lang(en) #studio .tabbar,:lang(en) #studio #filters{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  :lang(en) #studio .tabbar button{font-size:11px;padding:4px 0}
+  :lang(en) #studio #swatches{grid-template-columns:1fr}
+  :lang(en) #studio .swatch{width:auto}
+  :lang(en) #studio #inspector .edit-heading{display:grid;grid-template-columns:auto 1fr auto;height:auto}
+  :lang(en) #studio #inspector #focus-name{grid-column:1/-1}
+  :lang(en) #studio #inspector{overflow:auto;max-height:100%;padding-right:6px}
+  :lang(en) #studio #part-choice{position:static;width:100%;margin:4px 0}
+}

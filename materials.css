@@ -1,0 +1,59 @@
+/* Atelier palette and personal cutouts */
+.material-actions,#glaze-tools,#glaze-swatches,.material-actions button{display:flex;align-items:center}
+.material-actions{justify-content:space-between;gap:4px;margin:9px 0 0;flex-wrap:wrap}
+.material-actions button{gap:5px;font:500 clamp(11px,.85vw,14px)/1.2 var(--sans);padding:6px 0;white-space:nowrap}
+.material-actions button:first-child,.material-actions button:hover{color:#903f3f}
+.material-actions svg,#material-import .import-file svg{width:16px;height:16px;transform:rotate(180deg)}
+.material-actions i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px #63473635;background:conic-gradient(#cc645d,#f1d080,#9cc8a6,#7eafd0,#b083bc,#cc645d)}
+#glaze-tools{gap:9px;margin:9px 0 6px;max-width:330px;flex-wrap:wrap}
+#glaze-swatches{justify-content:space-between;flex:1;gap:5px}
+#glaze-swatches button{border-radius:100%;flex:none;width:clamp(14px,1.36vw,20px);aspect-ratio:1;box-shadow:inset 0 0 0 1px #34231924}
+#glaze-swatches button:is(:hover,[aria-pressed=true]){outline:1px solid;outline-offset:2px}
+#glaze-tools input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#reset-glaze{display:grid;place-items:center;height:22px;width:17px}
+#reset-glaze svg{width:16px;height:16px}
+.flat-mode .crop{mask:none}
+.flat-mode .crop img,.flat-mode .branch .crop canvas{object-fit:contain}
+.swatch[data-pick^="custom-"] .swatch-name{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.shop-note .shop-arrange{gap:9px;color:#fff7e9;border-bottom:1px solid #fff7e983;letter-spacing:.11em}
+.shop-note .shop-arrange svg{transform:none}
+.shop-note .shop-back{margin-top:.45em}
+
+#material-import{width:min(92vw,510px);max-height:92dvh;color:#362720;background:#fcf7ee;border:none;border-radius:12px;padding:clamp(20px,3vw,36px);font:400 14px/1.5 var(--sans);overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 95px #1f0d1224}
+#material-import::backdrop{background:#24171269;backdrop-filter:blur(9px)}
+#material-import header,#material-import footer,#material-import .import-fields{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#material-import h2{font:500 clamp(27px,3vw,40px)/1.1 var(--serif);margin:0}
+#material-import button{font:inherit;color:inherit}
+#material-import .import-close{width:32px;height:32px;display:grid;place-items:center}
+#material-import .import-close svg{width:20px;height:20px}
+#material-import .import-intro{margin:12px 0 18px;color:#65534a}
+.import-file{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:clamp(145px,28dvh,250px);padding:12px;background:radial-gradient(ellipse at center,#fffefa,#efe7da);border:1px dashed #ad968574;border-radius:8px}
+.import-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.import-file:focus-within{outline:1px solid #794137;outline-offset:3px}
+.import-file img{width:100%;object-fit:contain;height:clamp(104px,22dvh,238px)}
+.import-file span{display:flex;align-items:center;gap:8px;color:#743633;font-size:13px}
+.import-file b{font-weight:500}
+#material-import .import-fields{margin-top:16px}
+.import-fields label{flex:1 1 0;min-width:0;font-size:12px}
+.import-fields label:first-child{flex:1.6 1 0}
+.import-fields input,.import-fields select{display:block;width:100%;height:38px;margin-top:5px;appearance:auto;border:1px solid #8b736a55;padding:5px;color:inherit;background:#fff8;border-radius:4px;font:400 14px var(--sans)}
+.import-info{font-size:12px;color:#6a5649;line-height:1.55;margin:14px 0}
+.import-status{font-size:13px;color:#963e36;margin-bottom:12px}
+.import-status:empty{display:none}
+#material-import footer{flex-wrap:wrap;gap:6px}
+#material-import .import-go{padding:12px 24px;background:#763533;border-radius:40px;color:#fffaf4;margin-left:auto;font-size:13px}
+#material-import .import-local{font-size:13px;padding:9px 0}
+#material-import button:disabled{opacity:.45}
+@media(max-width:900px),(max-aspect-ratio:3/4){
+  .material-actions{margin:2px 0 0;max-width:340px}
+  .material-actions button{font-size:12px;padding:5px 0}
+  #glaze-tools{margin:4px 0 3px}
+  #glaze-swatches button{width:19px}
+  .import-fields input,.import-fields select{font-size:16px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .material-actions{margin:0}
+  .material-actions button{font-size:10px;padding:3px 0}
+  #glaze-swatches button{width:14px}
+  #glaze-tools{gap:5px}
+}

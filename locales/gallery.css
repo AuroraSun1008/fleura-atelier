@@ -1,0 +1,98 @@
+/* A single entry surface stays above the entire opening sequence. */
+#reel{position:fixed;inset:0;z-index:20;color:var(--ink);touch-action:none}
+#enter{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#enter:focus-visible{outline-offset:-8px}
+#enter span{position:absolute;bottom:max(5.3dvh,24px);right:var(--edge);display:flex;align-items:center;gap:20px;font:500 clamp(12px,1vw,16px) var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:13px 0}
+#enter svg{width:32px;stroke-width:1.1}
+#enter span:before,#enter span:after{position:absolute;content:"";bottom:0;left:0;right:0;height:1px;background:currentColor;opacity:.35}
+#enter span:after{opacity:1;transform-origin:left;transform:scaleX(var(--elapsed,0))}
+#reel .language{position:absolute;right:var(--edge);top:max(4.4dvh,env(safe-area-inset-top));padding:12px 0}
+#reel .language,#mast .language{font:500 clamp(12px,.96vw,16px) var(--sans);letter-spacing:.12em}
+.reel-playing :is(#mast nav,#work-actions,#steps,#film-tools,#study-info,.letter-actions,#invitation .pill){visibility:hidden}
+.reel-playing #work-actions{pointer-events:none}
+body[data-screen=finale] #enter span{bottom:47%;right:50%;transform:translateX(50%)}
+body[data-screen=opening] #reel{color:#38251f}
+:lang(en) #mast nav{letter-spacing:.025em;gap:clamp(13px,2.45vw,46px);font-weight:500}
+:lang(en) .letter-actions{gap:1.4vw}
+:lang(en) .compose{gap:1em;letter-spacing:.035em}
+:lang(en) #verse{letter-spacing:.005em;font-size:clamp(16px,min(1.47vw,2.45vh),27px);line-height:1.3;max-width:27vw;text-wrap:balance}
+:lang(en) #genres{letter-spacing:.015em}
+:lang(en) .custom #headline>span{letter-spacing:-.02em;line-height:1.02}
+:lang(en) body.custom #headline>span:first-child{font-family:var(--serif);text-wrap:balance}
+:lang(zh-CN) body.frontispiece #headline,:lang(zh-CN) #last-copy h2{font:400 min(4.65vw,8vh)/1.22 var(--serif);letter-spacing:.02em}
+:lang(zh-CN) #headline em,:lang(zh-CN) #last-copy em{letter-spacing:.02em;font-size:1em;font-style:normal;line-height:1.22}
+:lang(zh-CN) #details dd{line-height:1.55;font-size:clamp(14px,1.25vw,23px);font-style:normal}
+@media(max-width:980px){
+ #mast #home-link{display:none}
+ :lang(en) #mast nav{gap:1.85vw;font-size:clamp(11px,1.35vw,13px)}
+}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:3/4){
+ #mast{display:block;top:max(1.9dvh,env(safe-area-inset-top))}
+ #mast nav,:lang(en) #mast nav{width:100%;justify-content:space-between;font-size:clamp(9px,2.7vw,14px);gap:0;letter-spacing:0}
+ #mast nav .language,#mast nav #sound{position:absolute!important;top:0;right:0;min-height:30px}
+ #mast nav .language{right:46px!important;padding:0!important}
+ #mast nav:has(#home-link:not([hidden])) #collection-link,#mast #collection-link,#mast #home-link:not([hidden])~[data-action=inspire]{display:block}
+ body.frontispiece[data-deck]:not(.art-only):has(#genres[hidden]) #specimen,body.original[data-deck] #specimen{top:35%;height:min(45dvh,104vw)}
+ #genres{display:flex;top:max(10.4dvh,78px);overflow-x:auto;gap:1.25em;width:100%;max-width:none;justify-content:flex-start;font-size:11px}
+ body:has(#genres:not([hidden])) #specimen{top:38%;height:min(39dvh,96vw)}
+ :lang(en) .letter-actions{gap:0}
+ :lang(en) .letter-actions button{font-size:clamp(10px,2.9vw,14px);letter-spacing:0}
+ :lang(en) .compose{gap:5px}
+ :lang(en) .compose svg{width:18px}
+ :lang(en) #verse{font-size:clamp(13px,min(3.9vw,1.8dvh),19px);max-width:75vw}
+ :lang(en) .custom #verse{font:11px/1.35 var(--sans);max-width:60vw}
+ :lang(en) body.custom #headline>span:first-child{max-width:53vw;-webkit-line-clamp:2}
+ :lang(zh-CN) body.frontispiece #headline{font-size:min(7.8vw,3.7dvh)}
+ :lang(zh-CN) #last-copy h2{font-size:9vw}
+ #reel .language{top:max(1.8dvh,env(safe-area-inset-top))}
+ #enter span{right:50%;transform:translateX(50%);white-space:nowrap}
+}
+@media (max-width:760px) and (orientation:landscape){
+ :lang(en) #mast nav{gap:1.75vw;font-size:1.65vw}
+ #mast sup{display:none}
+ :lang(en) #verse{font-size:13px}
+ :lang(en) .letter-actions button{font-size:11px}
+}
+html:lang(en) #catalog-list :is(strong,span){white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:3/4){
+ body:not(.art-only) #work-actions{bottom:max(9dvh,calc(max(2.7dvh,env(safe-area-inset-bottom)) + 46px))}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #genres{top:11.8dvh;gap:1.65vw;font-size:clamp(9px,1.18vw,12px)}
+ #genres button{padding:4px 0}
+ body:has(#genres:not([hidden])) #specimen{height:63dvh;top:53%}
+ body:has(#genres:not([hidden])) .copy{top:53%}
+ :lang(en) body.custom #verse{font-size:11px}
+}
+@media (max-height:450px) and (orientation:landscape){
+ #genres{display:none}
+ #steps{gap:4px}
+ #steps button{width:32px}
+ #ticks button,#ticks:not(.many) button{width:1.55vw}
+ #ticks button[aria-current=true],#ticks:not(.many) button[aria-current=true]{width:3vw}
+ .letter-actions .compose{white-space:nowrap;font-size:10px}
+ .letter-actions .compose svg{display:none}
+ #study-info{font-size:10px;white-space:nowrap}
+ #work-actions{gap:9px}
+ #work-actions button{font-size:10px;letter-spacing:0}
+ .custom #details dd{font-size:10px;line-height:1.35;margin-bottom:1.6dvh}
+ .custom .copy{top:50%}
+ :lang(en) .custom #verse{font:10px/1.35 var(--sans);margin-block:1.7dvh}
+ :lang(en) .custom .eyebrow{font-size:8px;letter-spacing:.11em}
+}
+@media (max-height:360px) and (orientation:landscape),(max-width:690px) and (orientation:landscape){
+ #ticks,#details{display:none}
+ #steps{left:46%;gap:8px}
+ #mast .wordmark{font-size:26px}
+ #gallery .copy{left:4.4vw;top:50%}
+ body.has-art:not(.art-only) #specimen{left:67%;height:68dvh}
+ .frontispiece #headline{font-size:min(5vw,9vh)}
+ .custom #headline{margin-top:1.7dvh}
+ :lang(en) body.custom #headline>span:first-child{max-width:34vw;font-size:min(3.5vw,7vh)}
+ :lang(en) #gallery #verse{max-width:33vw;font-size:11px;line-height:1.12;margin:2dvh 0}
+ #gallery .letter-actions{gap:14px}
+ #gallery .pin{font-size:10px;padding:3px 0}
+ #work-actions{gap:7px}
+ #work-actions button{font-size:10px;gap:3px}
+ #work-actions svg{width:13px;height:13px}
+}

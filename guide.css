@@ -1,0 +1,245 @@
+#flower-guide {
+  --rule: #5e40282e;
+  --accent: #8b3837;
+  --pad: clamp(24px, 3vw, 42px);
+  background: #fcfaf4;
+  color: #382822;
+  border: 0;
+  border-radius: 8px;
+  width: min(920px, 94vw);
+  max-width: none;
+  max-height: 92vh;
+  max-height: 92dvh;
+  padding: 0;
+  margin: auto;
+  font: 14px/1.65 var(--sans);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  box-shadow: 0 20px 84px #1f0c0736;
+}
+#flower-guide::backdrop { background: #180e0a70; backdrop-filter: blur(9px) }
+#flower-guide[open] {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "art title" "art tabs" "art steps";
+  animation: fg-open .36s var(--ease) both;
+}
+@keyframes fg-open { from { opacity: 0; transform: translateY(12px) } }
+#flower-guide header {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 25px calc(var(--pad) - 9px) 12px var(--pad);
+  background: #fcfaf4;
+}
+#fg-title { font: 500 27px/1.3 var(--serif); letter-spacing: .065em; white-space: nowrap }
+#flower-guide header i { color: var(--accent); font: italic 500 21px/1 var(--serif) }
+#flower-guide .fg-source {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: #8b38374d;
+  font-size: 12px;
+  padding: 8px 0;
+  text-wrap: balance;
+  line-height: 1.65;
+}
+#flower-guide .fg-source:hover { text-decoration-color: currentColor }
+#flower-guide .fg-close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  margin-left: auto;
+  height: 42px;
+  width: 42px;
+  border-radius: 50%;
+}
+#flower-guide .fg-close:hover { background: #eedfd7 }
+#flower-guide .fg-close svg { width: 20px; height: 20px }
+#flower-guide nav {
+  grid-area: tabs;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  margin: 0 var(--pad);
+  border-bottom: 1px solid var(--rule);
+}
+#flower-guide nav button {
+  color: #776961;
+  white-space: nowrap;
+  padding: 11px 0;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  letter-spacing: .055em;
+}
+#flower-guide nav button[aria-pressed=true] { color: var(--accent); border-color: currentColor }
+#flower-guide nav button:hover { color: var(--accent) }
+#flower-guide .fg-lessons {
+  grid-area: steps;
+  display: flex;
+  flex-direction: column;
+}
+#flower-guide .fg-note {
+  margin: 16px var(--pad) 0;
+  color: #7a3733;
+  border-left: 2px solid #c19574;
+  padding-left: 12px;
+  font-size: 12px;
+  line-height: 1.75;
+}
+#flower-guide ol {
+  flex: 1;
+  list-style: none;
+  padding: 6px var(--pad) 16px;
+  margin: 0;
+  counter-reset: step;
+  display: grid;
+  align-content: space-evenly;
+}
+#flower-guide li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 40px auto 1fr;
+  grid-template-rows: minmax(38px,auto) 1fr;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 9px 0 13px;
+}
+#flower-guide li + li { border-top: 1px solid var(--rule) }
+#flower-guide li::before {
+  content: counter(step,decimal-leading-zero);
+  font: italic 500 30px/1 var(--serif);
+  color: var(--accent);
+  font-variant-numeric: lining-nums;
+}
+#flower-guide h3 { font: 500 18px/1.5 var(--serif); letter-spacing: .05em; margin: 0 }
+#flower-guide p { margin: 0; font-size: 13px; line-height: 1.9; color: #574940; text-wrap: pretty }
+#flower-guide li p { grid-row: 2; grid-column: 2 / -1 }
+#flower-guide .fg-action, #flower-guide .fg-ai, #flower-guide .fg-next {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 8px 0;
+  letter-spacing: .035em;
+}
+#flower-guide .fg-action { justify-self: end; text-align: right }
+#flower-guide .fg-action::after {
+  content: "↗";
+  display: inline-block;
+  margin-left: 5px;
+  transition: transform .2s ease;
+}
+#flower-guide .fg-action:hover::after { transform: translate(2px,-2px) }
+#flower-guide aside {
+  grid-area: art;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 54% 28%,#fffcf3 0,#f1e5d6 78%,#eddfcf);
+  padding: 22px 30px 28px;
+}
+#flower-guide figure {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 16px;
+}
+#flower-guide .fg-map { width: 100%; height: clamp(184px, 28vh, 254px); stroke: none; fill: none }
+#flower-guide figcaption { font-size: 12px; color: #675348; text-align: center; letter-spacing: .055em }
+#flower-guide section { border-top: 1px solid var(--rule); padding-top: 13px }
+#flower-guide .fg-label { display: flex; align-items: center; justify-content: space-between; min-height: 36px }
+#flower-guide .fg-tip p { margin: 4px 0 12px }
+#flower-guide .fg-tip button {
+  background: #542d2a;
+  color: #fffdf9;
+  border-radius: 28px;
+  padding: 10px 18px;
+}
+#flower-guide .fg-tip button:hover { background: #753933 }
+#flower-guide .fg-ai { display: block; padding: 12px 0 2px }
+#flower-guide .fg-ai:hover, #flower-guide .fg-next:hover { text-decoration: underline; text-underline-offset: 4px }
+#flower-guide small:not(:empty) { display: block; margin-top: 8px; color: #695044 }
+@media (min-width: 761px) and (min-height: 620px) {
+  #flower-guide .fg-lessons { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin }
+}
+@media (max-width: 840px) {
+  #flower-guide nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 8px }
+  #flower-guide nav button { padding: 8px 0 }
+}
+@media (max-width: 760px) {
+  #flower-guide {
+    --pad: clamp(15px,5vw,26px);
+    width: min(94vw, 516px);
+  }
+  #flower-guide[open] {
+    grid-template-columns: 100%;
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: "title" "tabs" "art" "steps";
+  }
+  #flower-guide header { padding-top: 9px; padding-bottom: 1px; position: sticky; top: 0; z-index: 1 }
+  #fg-title { font-size: 23px }
+  #flower-guide header i { font-size: 18px }
+  #flower-guide .fg-source { font-size: 11px }
+  #flower-guide nav { gap: 4px; font-size: clamp(11.5px, 3.4vw, 13px) }
+  #flower-guide nav button { letter-spacing: 0 }
+  #flower-guide aside {
+    padding: 10px var(--pad) 15px;
+    display: grid;
+    grid-template-columns: 31% 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  #flower-guide figure { margin: 0 }
+  #flower-guide figcaption { font-size: 10px; letter-spacing: 0; text-wrap: balance }
+  #flower-guide .fg-map { height: auto; aspect-ratio: 96/91 }
+  #flower-guide section { padding: 0; border: 0 }
+  #flower-guide h3 { font-size: 16px; letter-spacing: .025em }
+  #flower-guide section h3 { font-size: 15px }
+  #flower-guide .fg-tip p { margin: 0 0 8px }
+  #flower-guide .fg-tip button { padding: 9px 14px }
+  #flower-guide .fg-note { margin-top: 12px; font-size: 11.5px }
+  #flower-guide ol { padding-top: 0; padding-bottom: 8px }
+  #flower-guide li { grid-template-columns: 29px auto 1fr; gap: 1px 6px; padding: 9px 0 13px }
+  #flower-guide li::before { font-size: 23px }
+  #flower-guide p { line-height: 1.72 }
+}
+@media (max-width: 380px) {
+  #fg-title { font-size: 20px }
+  #flower-guide .fg-source { font-size: 10px }
+  #flower-guide .fg-close { width: 34px }
+  #flower-guide li { grid-template-columns: 24px auto 1fr }
+  #flower-guide .fg-action { letter-spacing: 0 }
+  #flower-guide .fg-label { flex-wrap: wrap }
+  #flower-guide aside { gap: 9px; grid-template-columns: 28% 1fr }
+  #flower-guide header { gap: 6px }
+}
+
+/* English labels need two rows even on the desktop, so all six lessons stay visible. */
+html:lang(en) #flower-guide nav {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: stretch;
+  gap: 0 5px;
+}
+html:lang(en) #flower-guide nav button {
+  padding: 8px 2px;
+  line-height: 1.25;
+  white-space: normal;
+  text-wrap: balance;
+}
+html:lang(en) #flower-guide :is(h2,h3,button,figcaption) { letter-spacing: normal }
+html:lang(en) #flower-guide p { line-height: 1.55 }
+html:lang(en) #flower-guide .fg-label { flex-wrap: wrap; column-gap: 8px }
+html:lang(en) #flower-guide li { grid-template-columns: 32px minmax(0,1fr) minmax(0,36%); gap: 4px 8px }
+html:lang(en) #flower-guide li h3 { line-height: 1.15; text-wrap: balance }
+html:lang(en) #flower-guide .fg-action { line-height: 1.3; text-wrap: balance }
+@media (max-width: 760px) {
+  html:lang(en) #flower-guide li { grid-template-columns: 23px minmax(0,1fr) minmax(0,37%); column-gap: 6px }
+  html:lang(en) #flower-guide .fg-tip button { padding: 8px 12px }
+  html:lang(en) #flower-guide nav button { padding: 7px 0 }
+}

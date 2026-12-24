@@ -1,0 +1,85 @@
+#stem-recipe {
+  --wine:#803a37;
+  --line:#4d2c242b;
+  --gutter:clamp(20px,3.3vw,42px);
+  width:min(940px,94vw);
+  max-width:none;
+  max-height:92dvh;
+  border:0;
+  border-radius:9px;
+  padding:0 var(--gutter);
+  color:#392622;
+  background:#faf7ef;
+  box-shadow:0 18px 75px #32181138;
+  font:400 14px/1.5 var(--sans);
+  overscroll-behavior:contain;
+}
+#stem-recipe::backdrop {background:#22120766;backdrop-filter:blur(10px)}
+#stem-recipe[open] {display:flex;flex-direction:column;animation:arrive .32s var(--ease)}
+#stem-recipe header,#stem-recipe footer,.recipe-summary,.recipe-row {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+#stem-recipe header {padding:18px 0;border-bottom:1px solid var(--line)}
+#stem-recipe .recipe-logo {font:italic 500 36px/.93 var(--serif);letter-spacing:-.055em}
+.recipe-logo span {color:var(--wine)}
+#recipe-heading,.recipe-summary {
+  font:500 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;
+}
+#recipe-heading {margin-right:auto;padding-left:18px;border-left:1px solid var(--line)}
+#recipe-close {display:grid;place-items:center;width:38px;height:38px;margin-right:-8px}
+#recipe-close:hover,#recipe-copy:hover {color:var(--wine)}
+.recipe-body {
+  display:grid;grid-template-columns:1.12fr 1fr;gap:var(--gutter);min-height:0;
+  padding:calc(var(--gutter)*.8) 0;overflow:auto;overscroll-behavior:contain;
+}
+.recipe-picture {
+  display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;
+  background:#fffcf7;border-radius:4px;align-self:center;
+}
+.recipe-picture[hidden]+.recipe-details {grid-column:1/-1}
+.recipe-details {
+  align-self:center;min-width:0;max-height:min(50dvh,445px);
+  overflow-wrap:anywhere;overflow:auto;scrollbar-width:thin;
+  user-select:text;-webkit-user-select:text;
+}
+.recipe-details h3 {font:500 clamp(28px,3vw,44px)/1.06 var(--serif);letter-spacing:-.02em;margin:0}
+#stem-recipe:lang(zh-CN) h3 {font-size:clamp(23px,2vw,35px);letter-spacing:.04em;line-height:1.35}
+.recipe-vessel:not(:empty) {margin-top:10px;font-size:13px;color:#755c53}
+.recipe-summary {margin:28px 0 0;padding:0 0 12px;color:var(--wine);border-bottom:1px solid var(--line)}
+.recipe-details ul {list-style:none;margin:0;padding:0}
+.recipe-row {padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.recipe-row strong {font-weight:500;margin-left:auto;flex-shrink:0}
+.recipe-dye {font-size:11px;color:#725f58;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.recipe-dye::before {content:'';background:var(--dye);border:1px solid #5a403a25;border-radius:50%;width:11px;height:11px}
+#stem-recipe footer {border-top:1px solid var(--line);padding:18px 0 22px}
+#stem-recipe footer button {min-height:42px;letter-spacing:.04em;font-size:13px}
+#recipe-copy {text-decoration:underline;text-underline-offset:5px;text-decoration-color:#7858529c}
+#recipe-download {
+  display:flex;align-items:center;gap:10px;background:var(--wine);
+  padding:11px 22px;color:white;border-radius:50px;
+}
+#recipe-download:hover {background:#6b2d2b}
+#recipe-download svg {width:17px;height:17px}
+.recipe-status:not(:empty) {font-size:13px;color:var(--wine);padding-bottom:12px}
+#stem-recipe textarea {
+  display:block;resize:none;width:100%;height:94px;min-height:54px;
+  padding:10px 12px;border:1px solid var(--line);font:inherit;color:inherit;
+  background:#fffcf7;margin-bottom:14px;user-select:text;-webkit-user-select:text;
+}
+@media(max-width:700px),(max-height:550px) {
+  #stem-recipe header,#stem-recipe footer {padding-block:10px}
+  #stem-recipe footer button {font-size:12px}
+  #recipe-download {padding:9px 16px}
+  .recipe-details {max-height:none;overflow:visible;align-self:start}
+  .recipe-picture {align-self:start}
+  .recipe-summary {margin-top:18px}
+  .recipe-body {padding-block:18px}
+}
+@media(max-width:700px) {
+  .recipe-body {display:block}
+  .recipe-picture {width:min(100%,32dvh);margin:0 auto 20px}
+  .recipe-row {font-size:13px;padding-block:9px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #stem-recipe[open] {animation:none}
+}
