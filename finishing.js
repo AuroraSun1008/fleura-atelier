@@ -39,7 +39,7 @@
       </figure>
     </div>
     <footer id="finish-actions" hidden>
-      <p>收藏成片后，仍可从「我的花作」继续编辑原作。</p>
+      <p>收藏后，写一张花束明信片。</p>
       <div class="finish-controls">
         <button id="finish-back">调整包装</button>
         <a id="finish-download" download><svg><use href="#download"/></svg>下载 PNG</a>
@@ -55,7 +55,7 @@
   let current, lastPhoto;
 
   // Keep the full-size PNG in this browser, separate from the small album thumbnail.
-  function imageStore(id, image) {
+  function imageStore(id, image, recipe) {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open('fleura-finishing', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('photos');
@@ -66,6 +66,7 @@
           const tx = db.transaction('photos', image ? 'readwrite' : 'readonly');
           const photos = tx.objectStore('photos');
           const op = image ? photos.put(image, id) : photos.get(id);
+          if (image && recipe) photos.put(recipe, 'recipe:' + id);
           tx.oncomplete = () => resolve(op.result);
           tx.onabort = () => reject(tx.error);
         } catch (error) {
@@ -77,6 +78,14 @@
     });
   }
   const fullImage = id => lastPhoto?.id === id ? lastPhoto.image : imageStore(id);
+  // Older prints have just a PNG. They can still be sent as a compact image.
+  async function cardSource(work) {
+    const id = work.data.finishId;
+    const [image, recipe] = await Promise.all([
+      fullImage(id).catch(() => null), imageStore('recipe:' + id).catch(() => null)
+    ]);
+    return {image: image || work.thumb, recipe};
+  }
   async function restore(id, img) {
     const src = img.getAttribute('src');
     try {
@@ -100,7 +109,7 @@
   for (const b of el('modes').children) b.onclick = () => setMode(b.dataset.mode);
   function phase(next) {
     dialog.dataset.phase = next;
-    const finalOnly = next === 'result' && studio.isAI(current.work);
+    const finalOnly = next === 'result';
     el('source').hidden = finalOnly;
     dialog.classList.toggle('final-only', finalOnly);
     el('options').hidden = next !== 'options';
@@ -138,6 +147,7 @@
     const error = '本机包装失败，请检查花材图片是否载入。';
     try {
       const out = {};
+      job.recipe = cardLink.recipe(job.data, job.mode);
       const image = await localWrap(job.data, job.canvas, out, job.mode);
       if (current !== job) return;
       if (!image?.startsWith('data:image/png;base64,')) throw Error();
@@ -194,7 +204,7 @@
   };
   async function storeResult(job, image) {
     if (job.stored) return;
-    await imageStore(job.work.data.finishId, image);
+    await imageStore(job.work.data.finishId, image, job.recipe);
     if (job !== current) return;
     job.stored = true;
   }
@@ -214,8 +224,8 @@
         if (!saved) throw Error();
         job.work = saved;
         job.saved = true;
-        save.textContent = '已收藏';
-        el('message').textContent = '成片已收藏到本机的「我的花作」。';
+        save.textContent = '打开明信片';
+        postcard.open(saved, {image: result.src, recipe: job.recipe});
       }
     } catch {
       if (current === job) el('message').textContent = '本机无法保存成片，请先下载 PNG，再检查浏览器的存储空间和权限。';
@@ -223,11 +233,11 @@
       job.writing = false;
       if (job === current) {
         view.disabled = false;
-        save.disabled = !!job.saved;
+        save.disabled = false;
       }
     }
   }
-  save.onclick = () => useResult(false);
+  save.onclick = () => current?.saved ? postcard.open(current.work) : useResult(false);
   view.onclick = () => useResult(true);
   close.onclick = () => dialog.close();
   dialog.onclose = () => {
@@ -236,5 +246,5 @@
     for (const img of [el('original'), result]) img.removeAttribute('src');
     download.removeAttribute('href');
   };
-  window.finishing = {open, restore, fullImage};
+  window.finishing = {open, restore, fullImage, cardSource};
 })();

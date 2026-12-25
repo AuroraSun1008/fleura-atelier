@@ -603,6 +603,7 @@
     for(const r of records)if(!r.data.finishId){const f=finished.get(sourceKey(r.data));if(f&&drop.has(f.id))drop.add(r.id)}
     const next=records.filter(v=>!drop.has(v.id));
     if(!persist('works',next)){message('浏览器存储异常，删除未完成');return}
+    for(const work of records)if(drop.has(work.id)&&work.data.finishId)postcard.forget(work.data.finishId);
     records=next;
     const kept=pins.filter(id=>!drop.has(id));
     persist('featured',kept);
@@ -627,6 +628,12 @@
       const star=card.querySelector('[data-open=pin]');
       star.setAttribute('aria-pressed',isStarred(w.id));
       star.querySelector('span').textContent=isStarred(w.id)?'已上首页':'上首页';
+      if(w.data.finishId&&!w.data.changes){
+        const send=document.createElement('button');
+        send.dataset.open='postcard';
+        send.textContent='花束明信片 ↗';
+        card.append(send);
+      }
       grid.append(card);
     }
     if(!saved.length)grid.innerHTML='<div class="blank"><img src="assets/vases/moon.webp" alt=""><p>这里还没有花作。</p><button data-album="new">去插花室  ↗</button></div>';
@@ -654,6 +661,7 @@
     const w=byId(b.closest('[data-key]')?.dataset.key);
     if(!action)return;
     if(action==='pin'){pin(w.id);populateAlbum();return}
+    if(action==='postcard'){postcard.open(w);return}
     $('album').close();
     if(action==='new'||action==='edit')handlers.edit(w);
     if(action==='preview')handlers.preview([...saved],Math.max(0,saved.indexOf(w)));

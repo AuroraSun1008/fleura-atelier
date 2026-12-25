@@ -739,6 +739,12 @@
   $('study-info').hidden=true;
   function openCollection(){
     $('spring-shop').close();
+    if(location.hash==='#atelier'){
+      for(const d of document.querySelectorAll('dialog[open]'))d.close();
+      if(screen==='loading'||film)firstLetter();
+      atelier();
+      return true;
+    }
     const letter=/^#letter-(\d+)$/.exec(location.hash);
     if(letter&&homeLetters[+letter[1]-1]){
       for(const d of document.querySelectorAll('dialog[open]'))d.close();
