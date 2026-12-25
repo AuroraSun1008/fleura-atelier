@@ -63,6 +63,7 @@
     spinButton.hidden=!studio.can3D||studio.isAI(w);
     spinButton.setAttribute('aria-pressed',spinning);
     spinButton.querySelector('span').textContent=spinning?'返回成品':w?.data?.finishId?'原作 360°':'360° 结构';
+    for(const button of $('work-actions').querySelectorAll('button'))button.title=button.querySelector('span').textContent;
     document.querySelector('.compose span').textContent=w?(w.example?'拆开这束':'继续编辑'):studio.can3D?'拆开这束':'自由插花';
   }
   let wheel=null,glide=null;
@@ -144,7 +145,7 @@
   function focusArt(on){
     stopReel();body.classList.toggle('art-only',on);
     $('art-view').setAttribute('aria-pressed',on);
-    $('art-view').querySelector('span').textContent=on?'返回首页':'只看花束';
+    $('art-view').title=$('art-view').querySelector('span').textContent=on?'返回首页':'只看花束';
     boardRect=null;
   }
   function appearance(i,current){
@@ -211,13 +212,17 @@
     const name=work?studio.displayName(data):'';
     const headline=work&&data.finishId&&!data.title?name.replace(/(花束|瓶花)$/,''):name;
     const lines=work?[headline,categories.isBouquet(data)?'Bouquet.':'In bloom.']:title.split('|');
-    $('headline').replaceChildren(...lines.map((s,j)=>{
+    const cover=!!current&&!work&&!film;
+    if(cover)$('headline').textContent=theme;
+    else $('headline').replaceChildren(...lines.map((s,j)=>{
       const line=document.createElement('span');
       if(j===lines.length-1){const em=document.createElement('em');em.textContent=s;line.append(em)}
       else line.textContent=s;
       if(work&&!j&&studio.isCustomTitle(data))line.dataset.noI18n='';
       return line;
     }));
+    const infoHost=cover?document.querySelector('.letter-actions'):$('details');
+    if($('study-info').parentElement!==infoHost)infoHost.append($('study-info'));
     $('study-info').hidden=!current;
     $('verse').textContent=work?(work.example?'灵感示例 · 可带入插花室':deck.length===1?'首页精选 · 环绕欣赏花作':'左右滑动，欣赏下一件花作。'):verse;
     if(work&&studio.can3D){
@@ -573,7 +578,8 @@
     },
     compose:()=>compose(custom()||homeLetters?.[index]),
     inspire:()=>studio.inspire(),
-    notes:()=>categories.notes(custom(),()=>compose(custom())),
+    notes:()=>categories.notes(custom(),()=>compose(custom()),
+      body.classList.contains('frontispiece')?[scenes[index][3],'“'+scenes[index][5]+'”']:null),
     atelier:()=>atelier(),back:home,
     save:()=>studio.save(),export:()=>studio.export(),
     album:()=>{stopReel();studio.album({edit:compose,preview:viewWorks,home,examples:()=>visitShop(0,'book')})},

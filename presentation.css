@@ -201,3 +201,48 @@ body.art-only #work-actions button span{position:static;clip-path:none;width:aut
 .reading .book-index{display:flex}
 .reading .shop-place{display:none}
 .book-index::before{content:'';width:13px;height:11px;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;border-block:1px solid currentColor;box-sizing:border-box}
+
+/* The cover carries just the name. The note holds the ingredients and dedication. */
+body.frontispiece:not(.reel-playing) #letter :is(.eyebrow,#verse,#details){display:none}
+body.frontispiece:not(.reel-playing) #gallery #headline{
+  margin:0;font:400 min(6.05vw,10.7dvh)/1.04 var(--serif);letter-spacing:-.048em;
+  text-transform:capitalize;text-wrap:balance
+}
+:lang(zh-CN) body.frontispiece:not(.reel-playing) #gallery #headline{
+  font-size:min(5.8vw,10dvh);letter-spacing:.055em;line-height:1.25
+}
+.frontispiece:not(.reel-playing) #gallery .letter-actions{margin-top:3.7dvh}
+#gallery .letter-actions #study-info{
+  position:static;align-items:center;justify-content:center;margin:0;padding:0;
+  width:clamp(44px,5.6dvh,54px);aspect-ratio:1;gap:0;
+  border:var(--rim);border-radius:50%;background:var(--frost);box-shadow:var(--lift)
+}
+.letter-actions #study-info svg:not(.info-icon){display:none}
+.letter-actions #study-info .info-icon{width:20px;height:20px}
+.letter-actions #study-info span,.frontispiece:not(.art-only) #work-actions button span{
+  display:block;position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px
+}
+.frontispiece:not(.art-only) #work-actions{gap:.45vw}
+.frontispiece:not(.art-only) #work-actions button{justify-content:center;min-width:40px}
+#reference .ref-tags span{display:block;margin-bottom:8px}
+#reference .ref-tags span:last-child{color:var(--ink)}
+@media(min-aspect-ratio:1001/1000){
+  body.frontispiece:not(.art-only,.reel-playing) #gallery #specimen{left:64%;height:min(74dvh,56vw)}
+  body.frontispiece:not(.reel-playing) #gallery #letter .copy{left:8vw;width:36vw}
+}
+@media(max-aspect-ratio:1/1){
+  body.frontispiece:not(.art-only,.reel-playing) #gallery #letter .copy{top:65%}
+  body.frontispiece:not(.art-only,.reel-playing):has(#genres[hidden]) #gallery #specimen{top:37%;height:min(49dvh,104vw)}
+  body.frontispiece:not(.reel-playing) #gallery #headline{font-size:min(11.5vw,6.2dvh);line-height:1.1}
+  :lang(zh-CN) body.frontispiece:not(.reel-playing) #gallery #headline{font-size:min(10vw,5.8dvh)}
+  .frontispiece:not(.reel-playing) #gallery .letter-actions{margin-top:2.5dvh}
+  #gallery .letter-actions #study-info{width:40px}
+  .frontispiece:not(.art-only) #work-actions button{min-width:0}
+}
+@media(max-aspect-ratio:1/1) and (max-height:650px){
+  body.frontispiece:not(.art-only,.reel-playing):has(#genres[hidden]) #gallery #specimen{top:39%;height:44dvh}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #gallery .letter-actions #study-info{width:34px}
+  body.frontispiece:not(.art-only,.reel-playing) #gallery #specimen{height:65dvh}
+}

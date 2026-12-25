@@ -63,11 +63,15 @@
   function filter(list,choice){
     return list.filter(w=>{const tags=classify(w);return Object.keys(choice).every(k=>choice[k]===tags[k])});
   }
-  function notes(w,compose){
+  function notes(w,compose,letter=null){
     const study=studio.examples.find(e=>e.id===w.data.provenance)||w;
     const s=classify(w),n=names(w.data.stems),p=note.querySelectorAll('p');
     note.querySelector('h2').textContent=studio.displayName(w.data);
-    note.querySelector('.ref-tags').textContent=[s.form,s.style,s.size,s.tone,s.shape].join('  ·  ');
+    const tags=note.querySelector('.ref-tags');
+    if(letter)tags.replaceChildren(...letter.map(text=>{
+      const line=document.createElement('span');line.textContent=text;return line;
+    }));
+    else tags.textContent=[s.form,s.style,s.size,s.tone,s.shape].join('  ·  ');
     note.querySelector('h3').hidden=p[0].hidden=!study.observed;
     p[0].textContent=study.observed||'';
     note.querySelector('.reference-views')?.remove();
