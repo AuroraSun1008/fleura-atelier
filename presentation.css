@@ -10,13 +10,13 @@
 .signature p{margin-top:1vh;letter-spacing:.24em}
 #mast{top:max(3.8dvh,env(safe-area-inset-top))}
 #mast nav{font-weight:450}
-.spring-link span+span,#details .info-icon{display:none}
+#details .info-icon{display:none}
 @media(min-aspect-ratio:1001/1000){
   body.frontispiece:not(.art-only) #specimen{top:49.8%;height:min(72dvh,52vw)}
   body.custom:not(.art-only) #specimen{top:50%;max-height:69dvh}
   body:not(.art-only):has(#genres:not([hidden])) #specimen{top:52%;max-height:65dvh}
 }
-#sound,#steps,#enter span,.letter-actions .compose,.pin,.shop-close,.glass-exit,.folio,.output-tools .preview{
+#sound,#steps,#enter .retry,.letter-actions .compose,.pin,.shop-close,.glass-exit,.folio,.output-tools .preview{
   border:var(--rim);border-radius:40px;box-shadow:var(--lift);
   background:var(--frost);
   -webkit-backdrop-filter:blur(18px) saturate(130%);
@@ -24,14 +24,7 @@
 }
 .folio{border-radius:20px;background:#fcf9f1f5}
 .output-tools .preview{background:linear-gradient(140deg,#904642,#4e2928);border-color:#fff4;box-shadow:0 5px 14px #4e29281a,inset 0 1px #fff3}
-#enter span{
-  min-width:114px;justify-content:center;gap:14px;padding:13px 22px;
-  font-weight:550;overflow:hidden;text-transform:none;letter-spacing:.04em;
-}
-#enter span:before,#enter span:after{left:18%;right:18%;bottom:2px;height:2px}
-#enter span:before{opacity:.12}
-#enter svg{width:18px;height:18px;stroke-width:1.5}
-#enter:hover span:after{background:currentColor}
+#enter .retry{padding:13px 22px;font-weight:550;letter-spacing:.04em}
 #reel .language{font-size:var(--label-size)}
 /* Keep the title and the bouquet as the two focal points. */
 #letter .copy{left:var(--edge);top:50%;z-index:4}
@@ -85,7 +78,9 @@ body:not(.art-only) :is(#work-actions,#steps,#film-tools){bottom:var(--foot);hei
 #steps>button{width:43px;height:40px;border-radius:50%}
 #steps>button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
 #steps svg{width:23px}
-#ticks{gap:5px}
+#ticks{gap:5px;touch-action:none}
+#ticks button{transition:width .09s ease-out}
+#ticks button:after{transition:opacity .09s ease-out}
 #steps #ticks button{height:42px;width:clamp(14px,1.48vw,30px)}
 #steps #ticks button:after{height:2px;border-radius:9px;opacity:.3}
 #steps #ticks button[aria-current=true]{width:clamp(24px,2.6vw,47px)}
@@ -95,9 +90,9 @@ body:not(.art-only) :is(#work-actions,#steps,#film-tools){bottom:var(--foot);hei
 #work-actions svg,#browse-all svg{width:19px;height:19px}
 #work-actions{gap:1.8vw}
 #work-actions button:hover,#work-actions [aria-pressed=true]{color:inherit;text-decoration:underline;text-underline-offset:5px}
-#sound,.letter-actions button,#enter span{transition:box-shadow .25s,background-color .25s,translate .25s}
+#sound,.letter-actions button,#enter .retry{transition:box-shadow .25s,background-color .25s,translate .25s}
 @media(hover:hover){
-  #sound:hover,#gallery .letter-actions button:hover,#enter span:hover{
+  #sound:hover,#gallery .letter-actions button:hover,#enter .retry:hover{
     background-color:color-mix(in srgb,currentColor 15%,transparent);
     box-shadow:inset 0 1px 1px #fff4,0 6px 22px #110b111f;translate:0 -2px
   }
@@ -166,12 +161,7 @@ body:not(.art-only) :is(#work-actions,#steps,#film-tools){bottom:var(--foot);hei
   #work-actions button,#browse-all{width:clamp(28px,8vw,39px)}
   .heart:not(.reel-playing) #verse,.custom #verse{font-size:var(--label-size)}
   #opening .signature{top:73%}
-  #enter span{right:50%;transform:translateX(50%);white-space:nowrap}
   #reel .language{top:max(1.8dvh,env(safe-area-inset-top))}
-}
-@media(max-width:460px){
-  .spring-link span:first-child{display:none}
-  .spring-link span+span{display:inline}
 }
 @media(max-width:350px){
   :root{--label-size:11px;--edge:4vw}
@@ -206,3 +196,8 @@ body:not(.art-only) :is(#work-actions,#steps,#film-tools){bottom:var(--foot);hei
 body.art-only #gallery #details{display:none}
 body.art-only #work-actions button{width:auto;white-space:nowrap}
 body.art-only #work-actions button span{position:static;clip-path:none;width:auto;height:auto}
+
+.book-index{display:none;padding:10px 0;align-items:center;gap:.7em;letter-spacing:.06em}
+.reading .book-index{display:flex}
+.reading .shop-place{display:none}
+.book-index::before{content:'';width:13px;height:11px;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;border-block:1px solid currentColor;box-sizing:border-box}

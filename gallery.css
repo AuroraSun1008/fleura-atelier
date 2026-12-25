@@ -64,7 +64,6 @@ body.custom #film-tools{gap:2vw}
  #mast{top:max(env(safe-area-inset-top),2.2dvh)}
  #mast .wordmark{font-size:var(--label-size)}
  #mast nav{gap:2.25vw;font-size:var(--label-size)}
- #mast nav:has(#home-link:not([hidden])) #collection-link{display:none}
  #mast #sound{width:26px;height:26px;gap:1.8px}
  #genres{left:0;top:max(8.3dvh,60px);transform:none;max-width:100%;width:100%;padding:0 var(--edge);gap:4.1vw;font-size:var(--label-size);letter-spacing:0}
  #genres button{flex:none}

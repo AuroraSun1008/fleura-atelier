@@ -15,9 +15,6 @@ body.frontispiece #verse{margin:3vh 0 1.7vh}
 #catalog-list strong{line-height:1.35}
 #catalog-list span{line-height:1.6}
 #catalog-title{font-size:var(--text-size);font-weight:400;letter-spacing:.04em}
-#spring-credit{display:none;color:#875946;font:var(--label-size)/1.6 var(--sans);text-decoration:none}
-[data-deck=spring] #spring-credit{display:inline-block}
-#spring-credit:hover{text-decoration:underline}
 @media(max-width:430px){#catalog .dialog-top{min-height:40px}#catalog .dialog-top button{width:30px}#catalog #catalog-list{margin-top:15px}}
 .original #bunch{position:relative}
 .original .eyebrow b{white-space:nowrap}
@@ -41,12 +38,11 @@ body.inspecting #bunch{clip-path:none}
  #mast nav{gap:2vw}
 }
 @media(max-width:760px) and (orientation:portrait), (max-aspect-ratio:3/4){
- #mast #collection-link,#mast sup{display:none}
  #mast nav{font-size:var(--label-size);gap:2.5vw}
  #mast .wordmark{font-size:var(--text-size)}
  #genres{top:max(7.7dvh,54px)}
  .has-art[data-deck] #specimen,body.frontispiece[data-deck] #specimen{height:min(40.5dvh,101vw);left:50%;top:38%}
- .has-art[data-deck=spring] #specimen,.has-art[data-deck=preview] #specimen{height:min(47dvh,103vw);top:33.9%}
+ .has-art[data-deck=preview] #specimen{height:min(47dvh,103vw);top:33.9%}
  .frontispiece .copy{top:59%}
  .frontispiece #headline{font-size:var(--display-size)}
  body.frontispiece #verse{margin:1.15vh 0 0}
@@ -206,7 +202,6 @@ body.frontispiece #specimen{height:min(77.5dvh,54vw)}
 }
 @media(max-width:760px) and (orientation:portrait), (max-aspect-ratio:3/4){
  .has-art.original[data-deck=home] #specimen{height:min(44dvh,108vw);top:38.4%}
- body.original[data-deck=spring] #specimen{top:33.4%;height:min(49dvh,108vw)}
 }
 .uf-shot canvas,.uf-card canvas,.uf-list canvas{
   filter:saturate(.85) contrast(.98) drop-shadow(-.5px -.6px .55px #ffefc280);
@@ -277,8 +272,8 @@ body.crimson.art-only[data-deck] #specimen{left:50%;top:49%;height:min(75dvh,94v
 /* The landing reel leaves the upper edge free for the bouquet. */
 body[data-screen=loading] #backdrop{background:radial-gradient(ellipse at 53% 46%,#264548,#0b191d 94%)}
 body[data-screen=loading] :is(#mast,#film-tools,#steps){transition:none}
-#catalog-library,#catalog-filter{color:#8d5040;font-size:var(--label-size);margin-top:10px;display:block}
-#catalog-library:hover,#catalog-filter:hover{text-decoration:underline}
+#catalog-filter{color:#8d5040;font-size:var(--label-size);margin-top:10px;display:block}
+#catalog-filter:hover{text-decoration:underline}
 .reference-views img{object-fit:contain;background:radial-gradient(#53434c,#271e2a)}
 .reference-views button{font:var(--label-size) var(--sans);line-height:2}
 

@@ -31,17 +31,17 @@
   <link rel="stylesheet" href="studio.css?v=21">
   <link rel="stylesheet" href="atelier.css?v=21">
   <link rel="stylesheet" href="guide.css?v=21">
-  <link rel="stylesheet" href="gallery.css?v=21">
+  <link rel="stylesheet" href="gallery.css?v=22">
   <link rel="stylesheet" href="inspiration.css?v=21">
-  <link rel="stylesheet" href="editions.css?v=21">
+  <link rel="stylesheet" href="editions.css?v=22">
   <link rel="stylesheet" href="finishing.css?v=21">
-  <link rel="stylesheet" href="locales/gallery.css?v=21">
-  <link rel="stylesheet" href="spring.css?v=21">
+  <link rel="stylesheet" href="locales/gallery.css?v=22">
+  <link rel="stylesheet" href="spring.css?v=22">
   <link rel="stylesheet" href="locales/studio.css?v=21">
   <link rel="stylesheet" href="picking.css?v=21">
   <link rel="stylesheet" href="stem-recipe.css?v=21">
   <link rel="stylesheet" href="materials.css?v=21">
-  <link rel="stylesheet" href="presentation.css?v=21">
+  <link rel="stylesheet" href="presentation.css?v=22">
   <script src="locales/core.js?v=11"></script>
 </head>
 <body data-screen="loading">
@@ -68,8 +68,7 @@
     <button class="wordmark" data-action="home" aria-label="Fleura · 首页"><svg aria-hidden="true" viewBox="0 0 2003 1006"><use href="#fleura-logo"/></svg></button>
     <nav aria-label="主菜单">
       <button data-action="home" id="home-link" hidden>首页</button>
-      <button data-action="library" id="collection-link">全部花作</button>
-      <button data-action="spring" class="spring-link"><span>华枝春满</span><span>花店</span></button>
+      <button data-action="spring" class="spring-link">花店</button>
       <button data-action="inspire" class="three-only">灵感定制</button>
       <button data-action="atelier" id="atelier-link">自由插花</button>
       <button data-action="album">我的花作</button>
@@ -79,7 +78,7 @@
       </button>
     </nav>
   </header>
-  <nav id="genres" aria-label="首页花作分类"></nav>
+  <nav id="genres" hidden aria-label="首页花作分类"></nav>
   <main id="gallery" aria-label="八封花信">
     <canvas id="silk-back" aria-hidden="true"></canvas>
     <article id="letter" aria-live="polite">
@@ -143,7 +142,7 @@
     <div class="signature"><div class="wordmark" role="img" aria-label="Fleura"><svg aria-hidden="true" viewBox="0 0 2003 1006"><use href="#fleura-logo"/></svg></div><p>Letters, written in flowers.</p></div>
   </section>
   <div id="reel" hidden>
-    <button id="enter" data-action="enter" aria-label="跳过开场动画"><span>跳过 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 4 8 6-8 6zM16 4v12"/></svg></span></button>
+    <button id="enter" data-action="enter" aria-label="跳过开场动画"></button>
     <button class="language" data-language data-no-i18n></button>
   </div>
   <section id="studio" hidden aria-label="自由插花室">
@@ -243,15 +242,13 @@
   </section>
   <dialog id="catalog" class="folio" aria-labelledby="catalog-title">
     <div class="dialog-top"><h2 id="catalog-title">花作目录</h2><button aria-label="关闭目录"><svg><use href="#close"/></svg></button></div>
-    <a id="spring-credit" href="https://v.douyin.com/W5mOn7YhNXU/" target="_blank" rel="noopener noreferrer">AnnaKarenina 花束与文学 · 灵感来源 ↗</a>
-    <button id="catalog-library" data-action="library">全部花作与分类 ↗</button>
-    <button id="catalog-filter" data-action="filter" hidden>筛选花作 ↗</button>
+    <button id="catalog-filter" hidden>筛选花作 ↗</button>
     <div id="catalog-list"></div>
   </dialog>
   <dialog id="album">
     <div class="dialog-top"><h2>我的花作</h2><button data-action="close" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
     <p>点击作品预览，左右滑动切换。点亮星标，让喜欢的花作出现在这台设备的首页。</p>
-    <div id="album-actions"><button data-album="preview">预览全部</button><button data-album="home">首页精选</button><button data-album="examples">试试花束示例</button><button data-album="select">选择</button></div>
+    <div id="album-actions"><button data-album="preview">预览全部</button><button data-album="home">首页精选</button><button data-album="examples">打开花册</button><button data-album="select">选择</button></div>
     <div id="works"></div>
     <div id="works-bar" hidden>
       <span id="works-count"></span>
@@ -272,7 +269,7 @@
       <div class="shop-note shop-study" hidden>
         <small></small><h2></h2><p></p>
         <button class="shop-arrange" data-role="arrange">用这组花和花器插花 <svg><use href="#arrow"/></svg></button>
-        <button class="shop-arrange" data-role="open" hidden>打开这件花作 <svg><use href="#arrow"/></svg></button>
+        <button class="shop-arrange" data-role="open" hidden>在花册中查看 <svg><use href="#arrow"/></svg></button>
         <button class="shop-arrange" data-role="swap" hidden>换一件花作</button>
         <button class="shop-arrange" data-role="reset" hidden>恢复原样</button>
         <button class="shop-back"><svg><use href="#arrow"/></svg>回到花店</button>
@@ -298,7 +295,7 @@
       <div class="shop-binding">
         <div class="shop-spread"></div>
       </div>
-      <a class="shop-credit" target="_blank" rel="noopener noreferrer">AnnaKarenina 花束与文学 · 灵感来源 ↗</a>
+      <a class="shop-credit" href="https://v.douyin.com/W5mOn7YhNXU/" target="_blank" rel="noopener noreferrer">AnnaKarenina 花束与文学 · 灵感来源 ↗</a>
     </section>
     <header class="shop-head">
       <button class="shop-brand wordmark" aria-label="离开花店"><svg aria-hidden="true" viewBox="0 0 2003 1006"><use href="#fleura-logo"/></svg></button>
@@ -306,6 +303,7 @@
         <svg viewBox="0 0 26 24"><path d="M2 10h22l-3 11H5zM7 10a6 6 0 1 1 12 0M9 13l1 5m3-5v5m4-5-1 5"/></svg>
         <span>采花篮</span><b>0</b>
       </button>
+      <button class="book-index" aria-haspopup="dialog">目录</button>
       <div class="shop-place"><span>花间小店</span><i></i>360°</div>
       <button class="language" data-language data-no-i18n></button>
       <button class="shop-close" aria-label="关闭"><svg><use href="#close"/></svg></button>
@@ -346,7 +344,7 @@
   <script src="locales/botanical.js?v=11"></script>
   <script src="locales/lessons.js?v=11"></script>
   <script src="locales/studio.js?v=16"></script>
-  <script src="locales/gallery.js?v=21"></script>
+  <script src="locales/gallery.js?v=22"></script>
   <script src="assets/botanical/catalog.js"></script><script src="assets/vases/catalog.js"></script>
   <script src="sound.js"></script><script src="petals.js?v=17"></script>
   <script src="vendor/three.min.js"></script><script src="unravel.js?v=11"></script>
@@ -368,7 +366,7 @@
   <script src="spring-panorama.js?v=18"></script>
   <script src="glasshouse-flora.js?v=17"></script>
   <script src="glasshouse.js"></script>
-  <script src="spring.js?v=21"></script>
-  <script src="arrange.js?v=17"></script><script src="import-mesh.js"></script><script src="materials.js"></script><script src="studio.js?v=18"></script><script src="ribbon.js?v=21"></script><script src="letter-palettes.js?v=11"></script><script src="main.js?v=21"></script>
+  <script src="spring.js?v=22"></script>
+  <script src="arrange.js?v=17"></script><script src="import-mesh.js"></script><script src="materials.js"></script><script src="studio.js?v=22"></script><script src="ribbon.js?v=21"></script><script src="letter-palettes.js?v=11"></script><script src="main.js?v=22"></script>
 </body>
 </html>

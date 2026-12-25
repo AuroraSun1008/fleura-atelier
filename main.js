@@ -28,7 +28,7 @@
   const hand={x:innerWidth/2,y:innerHeight/2};
   const pointer={x:0,y:0};
   const elements=[$('headline'),$('verse'),$('details'),document.querySelector('.eyebrow'),document.querySelector('.letter-actions'),$('study-info')];
-  let query=null;
+  const bookWorks=[...springWorks,...studio.examples.filter(w=>!w.id.startsWith('anna-'))];
   let deck=null,position=0,mode='collection',spinning=false,spinAngle=0,renderTime=0;
   const onDeck=()=>deck?.[position];
   const custom=()=>onDeck()?.data?onDeck():null;
@@ -54,7 +54,7 @@
     $('browse-all').hidden=!deck?.length||screen!=='letter';
     star.setAttribute('aria-pressed',on);star.title=on?'从首页移除':'设为首页展示';star.ariaLabel=star.title;
     star.querySelector('span').textContent=on?'已上首页':'上首页';
-    $('home-link').hidden=mode==='home'&&!query;
+    $('home-link').hidden=mode==='home';
     const w=custom();
     $('work-actions').hidden=!w||screen!=='letter';
     const saveButton=$('work-actions').querySelector('[data-action=keep]');
@@ -65,7 +65,9 @@
     spinButton.querySelector('span').textContent=spinning?'返回成品':w?.data?.finishId?'原作 360°':'360° 结构';
     document.querySelector('.compose span').textContent=w?(w.example?'拆开这束':'继续编辑'):studio.can3D?'拆开这束':'自由插花';
   }
+  let wheel=null,glide=null;
   function steps(){
+    wheel=null;
     const count=deck?.length||finale;
     $('ticks').replaceChildren();
     for(let n=0;n<count;n++){
@@ -80,37 +82,24 @@
     body.dataset.deck=mode;
   }
   const editable=w=>typeof w==='string'?studio.examples.find(e=>e.id===w)||w:w;
-  function library(extra=[]){
-    const seen=new Set();
-    return [...extra,...studio.examples,...studio.saved].filter(w=>{
-      const key=editions.canonical(uneditedPlate(w)||w.id);
-      if(seen.has(key))return false;
-      seen.add(key);return true;
-    });
-  }
-  function prepareHome(filter=null){
-    query=filter;
-    const pool=library();
-    let entries=studio.featured.map(editable).filter(Boolean);
-    if(studio.examples.length){
-      if(query!==null)entries=categories.filter(pool,query);
-      if(!entries.length){entries=homeLetters;query=null}
-      categories.nav(query,pool,q=>home(q));
-    }
-    deck=entries.length?[...entries]:null;position=0;mode=deck?'home':'collection';steps();
+  function prepareHome(){
+    const entries=studio.featured.map(editable).filter(Boolean);
+    deck=entries.length?entries:[...homeLetters];
+    position=0;mode='home';steps();
   }
   function present(){
     spinning=false;spinAngle=custom()?.data.angle||0;renderTime=0;
     load(deck?themeFor(onDeck()):0);
     wake();
   }
-  function home(q=null){
-    stopReel();animation=intro=null;wind.clear();prepareHome(q);present();
+  function home(){
+    stopReel();animation=intro=null;wind.clear();prepareHome();present();
   }
   function viewWorks(list,at=0){
     if(!list.length)return;
     stopReel();animation=intro=null;wind.clear();
-    deck=list.length===1&&!studio.isAI(list[0])?library(list):[...list];position=at;mode='preview';steps();present();
+    $('spring-shop').close();
+    deck=[...list];position=at;mode='preview';steps();present();
   }
   function keep(){
     const entry=custom();
@@ -122,7 +111,7 @@
   function togglePin(){
     if(custom()&&!keep())return;
     studio.pin(currentKey());
-    if(mode==='home'&&!query&&!studio.isStarred(currentKey()))home();else bookmarks();
+    if(mode==='home'&&!studio.isStarred(currentKey()))home();else bookmarks();
   }
   let index=0,screen='loading',intro=null,now=0,last=0,animation=null,shakeTime=-20;
   let film=null,letterStart=-5,ending=-10,cut=false,boardRect,rafId;
@@ -147,10 +136,8 @@
     $('letter').inert=value!=='letter';
     $('finale').inert=value!=='finale';
     $('studio').hidden=value!=='studio';
-    $('genres').hidden=value!=='letter'||mode!=='home'||query===null;
     $('browse-all').hidden=value!=='letter'||!deck?.length;
     if(value!=='studio')$('wrap-editor').close();
-    $('collection-link').setAttribute('aria-current',String(value==='letter'&&mode==='home'&&query!==null));
     boardRect=null;
     if(value==='studio')body.classList.remove('pointer');
   }
@@ -177,6 +164,7 @@
       background:'radial-gradient(ellipse at 54% 44%,'+middle+' 0%,'+base+' 64%,'+outer+' 100%)'};
   }
   function load(i){
+    glide=null;
     if(body.classList.contains('art-only'))focusArt(false);
     index=i;body.classList.remove('crimson','inspecting','original','frontispiece','has-art','heart');
     const current=custom(),data=current?.data;
@@ -207,7 +195,6 @@
     $('gift').hidden=key!=='study-2';
     parcel.reset();
     $('bunch').ariaLabel=key==='study-2'?'解开蝴蝶结':'轻摇花束';
-    $('catalog').querySelector('h2').textContent=mode==='spring'?'华枝春满 · '+springWorks.length+' 束':mode==='home'&&query===null?'首页花信':'花作目录';
     spinning=false;spinAngle=data?.angle||0;
     body.classList.toggle('custom',!!work);
     $('flowers').hidden=!!work&&!photo&&studio.can3D;$('live-work').hidden=!!photo||!work||!studio.can3D;
@@ -286,7 +273,6 @@
     stopReel();
     animation=intro=null;
     wind.clear();
-    query=null;
     mode='home';
     deck=[...homeLetters];
     position=0;
@@ -301,7 +287,8 @@
   function navigate(to,dir=1,automatic=false,slot=null){
     if(screen==='studio')return;
     if(!automatic)stopReel();
-    // Avoid replacing the source midway through a wheel or trackpad burst.
+    // Keep the petal release for individual clicks, keys and swipes.
+    glide=null;
     if(animation&&!automatic&&now-animation.start<.73)return;
     if(to===index&&(slot==null||slot===position)&&screen!=='opening'){animation=null;return}
 
@@ -327,6 +314,20 @@
       const n=dir>0?0:deck.length-1;
       navigate(n,dir,false,n);
     }
+  }
+  // Fast browsing keeps the bouquet whole. A new target can interrupt a
+  // slow petal transition without carrying its mask onto the next work.
+  function skim(slot,dir){
+    if(slot===position&&!animation)return;
+    const background=$('backdrop').style.background;
+    intro=animation=null;
+    wind.clear();
+    arrive({slot,to:themeFor(deck[slot])});
+    if(!reduce.matches){
+      paperFade.style.background=background;
+      glide={start:now,dir};
+    }
+    wake();
   }
   function shake(){
     if(screen!=='letter'||now-shakeTime<.48)return;
@@ -366,6 +367,7 @@
     const jolt=Math.sin(hit*22)*Math.exp(-hit*3.65);
     const tip=5.5*jolt+pointer.x*2+breathe*.88;
     const bunch=$('bunch');
+    const drift=glide?glide.dir*glide.amount*Math.min(52,innerWidth*.06):0;
     if(shape){
       // The edge of the wipe trails the layer of petals by a few frames.
       // The whole outline moves with the same velocity as the released petals.
@@ -377,7 +379,7 @@
       bunch.style.opacity=time>.22?0:1;
       bunch.style.maskImage='linear-gradient('+(direction>0?90:270)+'deg,#000 '+(cut-7)+'%,transparent '+(cut+7)+'%)';
     }else{
-      bunch.style.translate='';
+      bunch.style.translate=drift?drift+'px 0':'';
       bunch.style.opacity=incoming*(1-exit);
       bunch.style.transform='translate3d('+(pointer.x*8+direction*(1-incoming)*76)+'px,'+((1-incoming)*5+breathe*.65+pointer.y*1.5)+'%,0) perspective(1200px) rotateY('+(direction*(exit*79-(1-incoming)*39)+pointer.x*5)+'deg) rotate('+tip+'deg) scale('+(1-.16*exit-.1*(1-incoming)+.035*jolt)+')';
       const dissolve=Math.max(exit,1-incoming);
@@ -397,7 +399,7 @@
       // Clear both strands before the wipe reaches the binding. Reveal them
       // only once the incoming flowers have passed through the mask.
       const silk=shape?1-ease((now-animation.start-.04)/.13):ease((incoming-.25)/.75)*(1-exit);
-      drawSilk(now,index,silk,tension,pointer.y,rect);
+      drawSilk(now,index,silk,tension,pointer.y,drift?{x:rect.x+drift,y:rect.y,width:rect.width,height:rect.height}:rect);
     }
   }
   function setRibbon(open){
@@ -409,7 +411,6 @@
   }
   function playTimeline(){
     const p=now-film.start;
-    $('enter').style.setProperty('--elapsed',Math.min(1,p/24.94));
     if(p>3.98&&!film.shaken){film.shaken=true;shake()}
     if(p>=18.05&&!film.opened&&body.classList.contains('heart')){
       film.opened=true;setRibbon(true);
@@ -422,7 +423,13 @@
   }
   function draw(){
     const still=reduce.matches&&!film;
-    if(!animation)paperFade.hidden=true;
+    if(glide){
+      glide.amount=still?0:1-ease((now-glide.start)/.105);
+      paperFade.hidden=false;
+      paperFade.style.opacity=.6*glide.amount;
+      if(!glide.amount)glide=null;
+    }
+    if(!animation&&!glide)paperFade.hidden=true;
     if(film)playTimeline();
     let age=intro===null?null:now-intro;
     if(age!==null){
@@ -467,44 +474,53 @@
     if(document.hidden||$('spring-shop').open||screen==='studio'||$('album').open||$('unfold').open)return;
     const delta=last?Math.min(.12,(ms-last)/1000):0;
     last=ms;now+=delta;
+    if(wheel?.pending)advanceWheel();
     draw();
     if(!reduce.matches||film||spinning)wake();
   }
   function wake(){if(rafId==null)rafId=requestAnimationFrame(frame)}
   function atelier(data){
     stopReel();intro=animation=null;
+    $('spring-shop').close();
     spinning=false;setScreen('studio');
     window.studio.open(data);
     sound.chime('enter');
   }
-  const visitShop=createSpringShop(springWorks,index=>actions.spring(index+1));
+  const visitShop=createSpringShop(bookWorks,compose,work=>!!studio.saveWork(work,true));
   $('spring-shop').addEventListener('close',()=>{last=0;wake()});
-  function grid(){
-    if(mode==='spring'){visitShop(position);return}
-    if(!deck?.length)return;
+  document.querySelector('.book-index').onclick=()=>grid({});
+  // The homepage index navigates only the current letters. The flower book
+  // owns the full library, including its filters and selected spread.
+  function grid(filters=null){
+    const inBook=filters!==null;
+    const works=inBook?categories.filter(bookWorks,filters):deck;
+    if(!works?.length)return;
+    $('catalog-title').textContent=inBook?'花册':mode==='home'?'首页花信':'目录';
     const list=$('catalog-list');list.replaceChildren();
-    for(const [i,w] of deck.entries()){
+    for(const [i,w] of works.entries()){
       if(!w?.data)continue;
       const card=document.createElement('button');
-      card.setAttribute('aria-current',i===position);
+      if(!inBook)card.setAttribute('aria-current',i===position);
       const label=document.createElement('strong'),tags=document.createElement('span');
       const img=new Image();img.loading='lazy';img.alt='';
       const [day,dusk]=letterPalettes[w.id]||studio.picture(w.data).colors;
       img.style.background='radial-gradient(ellipse at 52% 42%,'+day+','+dusk+')';
       img.src=editions.photo(w)||w.thumb;
       if(studio.isCustomTitle(w.data))label.dataset.noI18n='';
-      label.textContent=(w.id.startsWith('anna-')?springNumber(w.id)+'　':'')+studio.displayName(w.data);
+      label.textContent=studio.displayName(w.data);
       const info=categories.classify(w);
       tags.textContent=(w.example?info.style:'我的花作')+' · '+info.form;
       card.append(img,label,tags);list.append(card);
       card.onclick=()=>{
-        $('catalog').close();navigate(themeFor(w),i<position?-1:1,false,i);
+        $('catalog').close();
+        if(inBook)visitShop.showWork(bookWorks.indexOf(w));
+        else navigate(themeFor(w),i<position?-1:1,false,i);
       };
     }
-    const browsing=mode==='home'&&query!==null;
-    $('catalog-library').hidden=browsing;
-    $('catalog-filter').hidden=!browsing;
-    if(browsing)$('catalog-filter').textContent='按风格、形式和色调筛选 · '+deck.length+' 件 ↗';
+    $('catalog-filter').hidden=!inBook;
+    if(inBook)$('catalog-filter').onclick=()=>categories.edit(filters,q=>{
+      $('catalog').close();grid(q);
+    },bookWorks);
     $('catalog').showModal();$('catalog').scrollTop=0;
     $('catalog').querySelector('button[aria-current=true]')?.scrollIntoView({block:'nearest'});
   }
@@ -539,12 +555,7 @@
         sound.chime('place');wind.clear();wake();
       }else shake();
     },
-    spring:(photo=0)=>{
-      if(!photo){visitShop();return}
-      stopReel();animation=intro=null;wind.clear();query=null;
-      deck=[...springWorks];
-      position=Math.max(0,Math.min(deck.length-1,photo-1));mode='spring';steps();present();
-    },
+    spring:()=>visitShop(),
     finish:()=>studio.finish(viewWorks),
     prev:()=>step(-1),next:()=>step(1),
     home, pin:togglePin, keep, preview:()=>studio.preview(viewWorks),guide:()=>studio.guide(),
@@ -563,11 +574,9 @@
     compose:()=>compose(custom()||homeLetters?.[index]),
     inspire:()=>studio.inspire(),
     notes:()=>categories.notes(custom(),()=>compose(custom())),
-    library:()=>{$('catalog').close();home({});grid()},
-    filter:()=>categories.edit(query||{},q=>{$('catalog').close();home(q);grid()},library()),
     atelier:()=>atelier(),back:home,
     save:()=>studio.save(),export:()=>studio.export(),
-    album:()=>{stopReel();studio.album({edit:compose,preview:viewWorks,home})},
+    album:()=>{stopReel();studio.album({edit:compose,preview:viewWorks,home,examples:()=>visitShop(0,'book')})},
     close:()=>$('album').close(),
     audio:async()=>{
       const on=await sound.toggle();
@@ -578,7 +587,7 @@
   $('unfold').addEventListener('close',()=>{last=0;wake()});
   $('album').addEventListener('close',()=>{
     last=0;
-    if(mode==='home'&&screen==='letter'&&!query){
+    if(mode==='home'&&screen==='letter'){
       const pinned=studio.featured.map(w=>w.id||w);
       if(pinned.length?deck?.map(w=>w.id||w).join()!==pinned.join():deck?.length!==homeLetters.length)home();
     }
@@ -587,6 +596,7 @@
   let ignoreClick=0;
   document.addEventListener('click',ev=>{
     if(!loaded||ev.detail&&performance.now()<ignoreClick)return;
+    wheel=null;
     const b=ev.target.closest('button');
     if(!b||b.disabled)return;
     if(b.dataset.jump!=null){
@@ -598,6 +608,7 @@
     else if(b.dataset.action)actions[b.dataset.action]?.();
   });
   document.addEventListener('keydown',e=>{
+    wheel=null;
     if(!loaded||document.querySelector('dialog[open]')||e.target.matches('input')||e.metaKey||e.altKey||e.ctrlKey)return;
     if(screen==='studio'){if(e.key==='Escape'){if(!$('leave-solo').hidden)$('leave-solo').click();else actions.back()}return}
     if(e.target.closest('button')&&['Enter',' '].includes(e.key))return;
@@ -615,11 +626,31 @@
   let start=null;
   document.addEventListener('pointerdown',e=>{
     if(screen==='studio'||document.querySelector('dialog[open]')||e.target.closest('#genres')){start=null;return}
-    start={x:e.clientX,y:e.clientY};
+    wheel=null;
+    ignoreClick=0;
+    start={x:e.clientX,y:e.clientY,id:e.pointerId};
+    if(e.target.closest('#ticks')&&deck&&!film){
+      // Freeze hit areas while the active dash grows under the pointer.
+      start.ticks=[...$('ticks').children].filter(t=>!t.hidden).map(t=>{
+        const rect=t.getBoundingClientRect();
+        return {x:rect.x+rect.width/2,slot:+t.dataset.jump};
+      });
+    }
   });
   function swipe(e){
-    if(!start||start.sent)return;
+    if(!start||start.id!==e.pointerId)return;
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
+    if(start.ticks){
+      if(!start.sent){
+        if(Math.abs(dx)<4)return;
+        start.sent=true;
+        if(e.type==='pointermove')$('ticks').setPointerCapture(e.pointerId);
+      }
+      const closest=start.ticks.reduce((a,b)=>Math.abs(e.clientX-a.x)<Math.abs(e.clientX-b.x)?a:b);
+      skim(closest.slot,Math.sign(closest.slot-position));
+      return;
+    }
+    if(start.sent)return;
     if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.15){
       start.sent=true;
       step(dx<0?1:-1);
@@ -643,30 +674,57 @@
     c.firstElementChild.textContent=b===$('bunch')?(body.classList.contains('heart')?($('gift').classList.contains('untied')?'系好':'解开'):'SHAKE'):'';
   });
   document.documentElement.addEventListener('pointerleave',()=>body.classList.remove('pointer'));
-  // A two-finger swipe arrives in small deltas followed by inertial scrolling.
-  // Accumulate the gesture, then wait for silence before accepting another.
-  let wheel=null;
+  // A fast flick may arrive as many tiny wheel events or one large one.
+  // Show intermediate letters, with a short bounded catch-up for a big delta.
+  function advanceWheel(){
+    if(screen!=='letter'||document.querySelector('dialog[open]')){wheel=null;return}
+    if(!reduce.matches&&now<wheel.due)return;
+    const {target,dir}=wheel;
+    const remaining=(dir*(target-position)+deck.length)%deck.length;
+    const stride=reduce.matches?remaining:Math.ceil(remaining/7);
+    skim((position+dir*stride+deck.length)%deck.length,dir);
+    wheel.pending=position!==target;
+    wheel.due=now+.042;
+  }
   document.addEventListener('wheel',e=>{
-    if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||
+    if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||start?.ticks||
        !['letter','finale','opening'].includes(screen)||(!film&&deck?.length===1)||
        document.querySelector('dialog[open]')||e.target.closest?.('#genres,input,textarea,select,[contenteditable]')){
       wheel=null;
       return;
     }
-    // Prevent horizontal history navigation, including during the momentum tail.
     if(e.deltaX&&e.cancelable)e.preventDefault();
     const stamp=performance.now();
-    if(!wheel||stamp-wheel.last>180)wheel={x:0,y:0,sent:false};
-    wheel.last=stamp;
-    if(wheel.sent)return;
     const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
-    wheel.x+=e.deltaX*unit;
-    wheel.y+=e.deltaY*unit;
-    const horizontal=Math.abs(wheel.x)>Math.abs(wheel.y);
-    const distance=horizontal?wheel.x:wheel.y;
-    if(Math.abs(distance)<(horizontal?36:48))return;
-    wheel.sent=true;
-    step(Math.sign(distance));
+    const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY);
+    const delta=(horizontal?e.deltaX:e.deltaY)*unit;
+    if(!delta)return;
+    const dir=Math.sign(delta);
+    if(!wheel||stamp-wheel.last>180||(!wheel.skip&&dir!==wheel.dir&&Math.abs(delta)>4)){
+      wheel={dir,base:animation?.slot??position,travel:0,count:0,due:0};
+    }
+    wheel.last=stamp;
+    if(wheel.skip||dir!==wheel.dir||(wheel.count&&Math.abs(delta)<3))return;
+    wheel.travel+=Math.abs(delta);
+    const first=horizontal?32:44;
+    if(wheel.travel<first)return;
+    if(film||!deck){
+      step(dir);
+      wheel={skip:true,last:stamp};
+      return;
+    }
+    // A flick stops at the end of the row. A fresh gesture can wrap around.
+    const span=(dir>0?deck.length-1-wheel.base:wheel.base)||deck.length-1;
+    const count=Math.min(span,1+Math.floor((wheel.travel-first)/(horizontal?82:100)));
+    if(count<=wheel.count)return;
+    wheel.count=count;
+    wheel.target=(wheel.base+dir*count+deck.length)%deck.length;
+    if(!horizontal&&count===1&&!animation&&!e.target.closest?.('#steps')){
+      step(dir);
+      return;
+    }
+    wheel.pending=true;
+    wake();
   },{passive:false});
   document.addEventListener('visibilitychange',()=>{last=0;wake()});
   addEventListener('resize',()=>{boardRect=null;hand.x=innerWidth/2;hand.y=innerHeight/2;pointer.x=pointer.y=0;wake()});
@@ -700,9 +758,9 @@
     const route=/^#spring(?:-(\d{1,2}))?$/.exec(location.hash);
     if(!route)return false;
     for(const d of document.querySelectorAll('dialog[open]'))d.close();
-    if(!route[1]&&screen==='loading')firstLetter();
-    if(!route[1]&&film)firstLetter();
-    actions.spring(Number(route[1]||0));
+    if(screen==='loading'||film)firstLetter();
+    const photo=Number(route[1]);
+    visitShop(photo>0&&photo<=bookWorks.length?photo-1:-1);
     return true;
   }
   fleuraLocale.refresh();
@@ -722,7 +780,10 @@
     console.error(error);
     setScreen('opening');
     $('reel').hidden=false;
-    $('enter').ariaLabel=$('enter').querySelector('span').textContent='重新载入花模';
+    const retry=document.createElement('span');
+    retry.className='retry';
+    $('enter').ariaLabel=retry.textContent='重新载入花模';
+    $('enter').replaceChildren(retry);
     $('enter').addEventListener('click',e=>{e.stopPropagation();location.reload()},{once:true});
   });
   addEventListener('hashchange',()=>{if(loaded&&!openCollection()&&!location.hash)home()});

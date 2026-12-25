@@ -657,7 +657,7 @@
     $('album').close();
     if(action==='new'||action==='edit')handlers.edit(w);
     if(action==='preview')handlers.preview([...saved],Math.max(0,saved.indexOf(w)));
-    if(action==='examples')handlers.preview([...examples],0);
+    if(action==='examples')handlers.examples();
     if(action==='home')handlers.home();
   });
   const wrapPanel=$('wrap-editor'),select=$('part-choice');

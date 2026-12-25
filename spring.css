@@ -236,3 +236,60 @@
 #shop-swap .swap-choice[aria-current=true]{border-color:#7a2e2a;background:#7a2e2a12}
 /* Easel prints are picture-sized targets: no dot marker, the label still appears on hover. */
 .shop-spot.shop-print:is(:before,:after){display:none}
+
+/* The focused plate keeps the same binding, paper and navigation as the spread. */
+.shop-detail{display:flex;width:100%;height:100%}
+.shop-detail .book-art img{width:88%;height:85%;transform:none}
+.shop-detail .book-copy{
+  padding:9% 6.5%;position:relative;justify-content:center;align-items:flex-start;
+  text-align:left;gap:calc(var(--page-h)*.055)
+}
+.shop-detail .book-back,.shop-detail .book-notes,.shop-detail .book-actions{
+  display:flex;align-items:center;gap:.8em;color:#884638;font:500 var(--label-size)/1.3 var(--sans)
+}
+.shop-detail .book-back{position:absolute;top:7%;padding:7px 0}
+.shop-detail .book-back svg{width:24px;height:12px;transform:scaleX(-1)}
+.shop-detail .book-copy small{letter-spacing:.11em;color:#78634b;line-height:1.55}
+.shop-detail h2{
+  margin:.18em 0 .5em;font:italic 500 var(--display-size)/.98 var(--serif);
+  letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere
+}
+:lang(zh-CN) .shop-detail h2{font-style:normal;letter-spacing:.04em;line-height:1.3}
+.shop-detail p{font:400 var(--label-size)/1.65 var(--sans);color:#594937}
+.shop-detail .book-notes{margin-top:1em;padding:4px 0;border-bottom:1px solid #88463866}
+.shop-detail .book-actions{gap:1.35em}
+.shop-detail .book-save{padding:10px 0}
+.shop-detail .book-compose{border-radius:30px;background:#263f36;color:#fff8e8;padding:.95em 1.45em}
+.shop-detail button:hover{color:#512a23}
+.shop-detail .book-compose:hover{background:#172e28;color:#fff8e8}
+#spring-shop.book-focused{--display-size:min(4.1vw,5.6dvh)}
+#spring-shop.reading .shop-place{display:none}
+@media(max-aspect-ratio:9/10){
+  #spring-shop.book-focused{--display-size:min(8vw,3.8dvh);--page-h:min(61dvh,124vw);--page-w:min(86vw,calc(var(--page-h)*.76))}
+  .shop-detail{flex-direction:column;align-items:center;background:linear-gradient(95deg,#e9ddc6,#faf6eb 15%,#fbf6ec 90%,#e8dec8)}
+  .shop-spread .shop-detail .shop-page{background:none;width:100%;padding:0 6%;position:static}
+  .shop-detail .book-back{top:1%;left:6%}
+  .shop-detail .book-art{flex:1;min-height:0;margin-top:10%}
+  .shop-detail .book-art img{height:100%;width:100%}
+  .shop-detail .book-copy{flex:none;height:auto;gap:1.4dvh;text-align:center;align-items:center;margin:1.4dvh 0 2dvh}
+  .shop-detail .book-copy small{display:none}
+  .shop-detail h2{margin:0 0 .25em}
+  .shop-detail .book-notes{margin:.35em auto 0}
+  .shop-detail .book-compose{padding:.8em 1.3em}
+}
+@media(max-height:615px){
+  .shop-detail .book-copy{gap:1.3dvh}
+  .shop-detail .book-copy small{display:none}
+  .shop-detail p{line-height:1.3}
+  .shop-detail .book-notes{margin-top:.2em}
+  .shop-detail .book-actions{gap:1em}
+  .shop-detail .book-compose{padding:.7em 1em}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #spring-shop.book-focused{--page-w:min(37vw,55dvh)}
+  .shop-detail .book-copy{padding:6% 4% 0}
+  .shop-detail .book-back{top:2%;padding:4px 0}
+  .shop-detail h2{margin:0 0 .25em}
+  .shop-detail .book-actions{gap:.8em}
+  .shop-detail .book-compose{padding:.65em .8em}
+}

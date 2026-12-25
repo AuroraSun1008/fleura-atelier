@@ -1,5 +1,5 @@
 // A single continuous turn around the boutique. Positive angles look right.
-window.createSpringShop = function createSpringShop(works, choose){
+window.createSpringShop = function createSpringShop(works, compose, save){
   'use strict';
   const shop=document.getElementById('spring-shop');
   const $=selector=>shop.querySelector(selector);
@@ -16,7 +16,8 @@ window.createSpringShop = function createSpringShop(works, choose){
   const title=w=>studio.displayName(w.data);
   const mod=x=>(x%2880+2880)%2880;
   const wrap=x=>mod(x+1440)-1440;
-  const indexOf=id=>works.findIndex(w=>w.id==='anna-'+id);
+  const anthology=works.filter(w=>w.id.startsWith('anna-'));
+  const imageFor=w=>editions.photo(w)||w.thumb;
   // Paint rear to front. 'foot' is the position of the stems within a plate. Drop lets trailing petals and ribbons drape past the contact point.
   const plinths=[
     {id:1, x:565,y:228,width:105,foot:.565,drop:8},
@@ -60,13 +61,13 @@ window.createSpringShop = function createSpringShop(works, choose){
   }
   let yaw=720,target=720,zoom=1,toZoom=1,scale=1,active=-1,frame=0,last=0,width,height;
   let drag=null,blockClick=false,reading=false,page=0,turn=null,detail=null;
-  let prepared=false,print,returnVisit;
+  let prepared=false,print,focused=null;
   const points=[];
   // Each plinth can hold another anthology print. Choices stay on this device.
   const swapKey='fleura.v1.shopPlinths';
   let swapped={};
   try{swapped=JSON.parse(localStorage.getItem(swapKey))||{}}catch{swapped={}}
-  const shownWork=id=>works.find(w=>w.id===swapped[id])||works.find(w=>w.id==='anna-'+id);
+  const shownWork=id=>anthology.find(w=>w.id===swapped[id])||anthology.find(w=>w.id==='anna-'+id);
   const plinthSpots=new Map();
   // Centres of the four easel prints in the panorama, matching paintShopDisplay's poster grid.
   const printSlots=[[13,901.9,207.1],[4,949.1,207.1],[34,901.9,256.3],[29,949.1,256.3]];
@@ -96,11 +97,11 @@ window.createSpringShop = function createSpringShop(works, choose){
   }
   function label(){
     if(active<0)return;
-    const i=page+1;
+    const i=(focused??page)+1;
     $('.shop-number').textContent=reading
-      ?number(i)+(pages()===2&&i<works.length?' – '+number(i+1):'')+' / '+works.length
+      ?number(i)+(focused===null&&pages()===2&&i<works.length?' – '+number(i+1):'')+' / '+works.length
       :number(active+1)+' / '+number(stops().length);
-    heading.textContent=reading?'华枝春满':stops()[active][1];
+    heading.textContent=reading?(i<=anthology.length?'华枝春满':'花册'):stops()[active][1];
     heading.parentElement.setAttribute('aria-label',reading?'回到花店':stops()[active][1]);
   }
   function spot(kind,x,y,w,h,name,action,caption,bed){
@@ -151,7 +152,6 @@ window.createSpringShop = function createSpringShop(works, choose){
       const [x,y,w,h,name]=vase;
       const button=spot('vase',x,y,w,h,name,()=>lookCloser(vase,button));
     }
-    $('.shop-credit').href=document.getElementById('spring-credit').href;
     paintShopDisplay(works,plinths,shownWork).then(compose=>{
       print=compose;
       panorama.setImages(print());
@@ -279,11 +279,6 @@ window.createSpringShop = function createSpringShop(works, choose){
       loadingGlass=false;
     }
   }
-  function select(index){
-    returnVisit={index,reading,yaw};
-    shop.close();
-    choose(index);
-  }
   function noteRoles(...shown){
     for(const role of ['arrange','open','swap','reset'])
       note.querySelector('[data-role='+role+']').hidden=!shown.includes(role);
@@ -308,10 +303,10 @@ window.createSpringShop = function createSpringShop(works, choose){
     // Framed like a vase: the plinth is a tall object, so it takes the same zoom.
     detail={vase:[plinth.x,plinth.y,plinth.width,260],button,from:yaw};
     note.querySelector('h2').textContent=title(work);
-    note.querySelector('p').textContent=number(works.indexOf(work)+1)+' / '+works.length;
+    note.querySelector('p').textContent=categories.classify(work).form;
     note.querySelector('small').textContent=categories.classify(work).style;
     noteRoles('open','swap',...(swapped[plinth.id]?['reset']:[]));
-    note.querySelector('[data-role=open]').onclick=()=>select(works.indexOf(work));
+    note.querySelector('[data-role=open]').onclick=()=>showWork(works.indexOf(work));
     note.querySelector('[data-role=swap]').onclick=()=>openSwap(plinth);
     note.querySelector('[data-role=reset]').onclick=()=>{
       delete swapped[plinth.id];savePlinths();
@@ -326,7 +321,7 @@ window.createSpringShop = function createSpringShop(works, choose){
   swapDialog.querySelector('.swap-close').onclick=()=>swapDialog.close();
   function openSwap(plinth){
     const current=shownWork(plinth.id), grid=swapDialog.querySelector('.swap-grid');
-    grid.replaceChildren(...works.map(w=>{
+    grid.replaceChildren(...anthology.map(w=>{
       const choice=document.createElement('button');
       choice.type='button';choice.className='swap-choice';
       choice.setAttribute('aria-current',String(w.id===current.id));
@@ -424,7 +419,10 @@ window.createSpringShop = function createSpringShop(works, choose){
   function resize(){
     if(!shop.open)return;
     width=shop.clientWidth;height=shop.clientHeight;
-    if(reading)paintPages(page);
+    if(reading){
+      if(focused===null)browse(page,false);
+      else page=focused-focused%pages();
+    }
     if(detail)frameDetail();
     draw();
   }
@@ -448,7 +446,7 @@ window.createSpringShop = function createSpringShop(works, choose){
     if(!frame)frame=requestAnimationFrame(move);
   }
   function advance(direction){
-    if(reading){paintPages(page+direction*pages(),true);return}
+    if(reading){browse((focused??page)+direction*(focused===null?pages():1));return}
     releaseDetail(false);
     // Step to the next landmark in the requested direction, even when the
     // visitor stopped between two of them. Wheel and drag never snap.
@@ -460,26 +458,93 @@ window.createSpringShop = function createSpringShop(works, choose){
     const w=works[index];
     if(!w){
       const end=$('.shop-end').content.cloneNode(true);
-      end.querySelector('button').onclick=()=>paintPages(0,true);
+      end.querySelector('button').onclick=()=>browse(0);
       return end;
     }
     const fragment=$('template.shop-print').content.cloneNode(true);
     const button=fragment.querySelector('button'), tags=categories.classify(w);
     button.dataset.work=w.id;
     button.querySelector('small').textContent='Nº  '+number(index+1);
-    button.querySelector('img').src=editions.photo(w);
+    button.querySelector('img').src=imageFor(w);
     button.querySelector('strong').textContent=title(w);
     button.querySelector('em').textContent=tags.style+' · '+tags.form;
-    button.onclick=()=>select(index);
+    button.onclick=()=>showWork(index);
     return fragment;
+  }
+  // A single plate stays in the book. Its original leaf remains the return target.
+  function showWork(index,focus=true){
+    const work=works[index];
+    if(!work)return;
+    if(!reading)openBook(index,true);
+    clearTurn();
+    focused=index;
+    page=index-index%pages();
+    shop.classList.add('book-focused');
+    const entry=document.createElement('article');
+    entry.className='shop-detail';
+    entry.dataset.work=work.id;
+    entry.innerHTML=`
+      <div class="shop-page book-art"><img alt="" draggable="false"></div>
+      <div class="shop-page book-copy">
+        <button class="book-back"><svg><use href="#arrow"/></svg>返回花册</button>
+        <div class="book-text">
+          <small></small><h2></h2><p></p>
+          <button class="book-notes">花材与插法 ↗</button>
+        </div>
+        <div class="book-actions">
+          <button class="book-compose">拆开这束</button>
+          <button class="book-save">收藏花作</button>
+        </div>
+      </div>`;
+    const tags=categories.classify(work);
+    const {plate,stems}=work.data;
+    const parts=editions.marks[plate]
+      ?editions.parts(plate).filter(p=>!p.wrap).sort((a,b)=>b.r-a.r)
+      :stems;
+    const flowers=parts.map(p=>p.label||studio.lookup(p.id)?.name).filter(Boolean);
+    const el=selector=>entry.querySelector(selector);
+    el('img').src=imageFor(work);
+    el('small').textContent=tags.style+' · '+tags.form;
+    el('h2').textContent=title(work);
+    el('p').textContent=[...new Set(flowers)].slice(0,4).join('、');
+    el('.book-back').onclick=returnToSpread;
+    el('.book-notes').onclick=()=>categories.notes(work,()=>compose(work));
+    el('.book-compose').onclick=()=>compose(work);
+    el('.book-save').onclick=()=>{
+      if(save(work)){
+        el('.book-save').textContent='已收藏';
+        if(document.activeElement===el('.book-save'))el('.book-back').focus({preventScroll:true});
+        el('.book-save').disabled=true;
+      }
+    };
+    spread.replaceChildren(entry);
+    updateBookControls(index,1);
+    if(focus)el('.book-back').focus({preventScroll:true});
+  }
+  function returnToSpread(){
+    const index=focused;
+    paintPages(index);
+    spread.children[index-page].focus({preventScroll:true});
+  }
+  function browse(index,animate=true){
+    const active=document.activeElement;
+    if(focused===null)paintPages(index,animate);
+    else showWork(index,false);
+    // Replacing a leaf or disabling the last arrow must not drop keyboard focus.
+    if(!active.isConnected||active.disabled)spread.querySelector('button').focus({preventScroll:true});
+  }
+  function clearTurn(){
+    $('.shop-flyleaf')?.remove();
+    turn?.remove();turn=null;
   }
   function paintPages(index,animate=false){
     const per=pages();
     const to=Math.min(works.length-1,Math.max(0,index));
     const dest=to-to%per;
     if(animate&&dest===page)return;
-    $('.shop-flyleaf')?.remove();
-    turn?.remove();turn=null;
+    clearTurn();
+    focused=null;
+    shop.classList.remove('book-focused');
     const old=page, forward=dest>old;
     page=dest;
     spread.replaceChildren(leaf(page));
@@ -501,22 +566,27 @@ window.createSpringShop = function createSpringShop(works, choose){
         turn=pair;
       }else spread.animate([{transform:'translateX('+(forward?6:-6)+'%)',opacity:.25},{transform:'none',opacity:1}],{duration:310,easing:'ease-out'});
     }
+    updateBookControls(page,per);
+  }
+  function updateBookControls(index,per){
+    $('.shop-credit').hidden=index>=anthology.length;
     slider.step=per;
-    slider.value=page+1;
-    slider.setAttribute('aria-valuetext',title(works[page]));
-    slider.style.setProperty('--read',100*page/(works.length-1)+'%');
-    prev.disabled=page===0;next.disabled=page+per>=works.length;
+    slider.max=works.length;
+    slider.value=index+1;
+    slider.setAttribute('aria-valuetext',title(works[index]));
+    slider.style.setProperty('--read',100*index/(works.length-1)+'%');
+    prev.disabled=index===0;next.disabled=index+per>=works.length;
     label();
   }
-  function openBook(index){
+  function openBook(index,focusWork=false){
     releaseDetail(false);
     target=yaw;zoom=toZoom=1;
     reading=true;
     room.inert=true;book.hidden=false;shop.classList.add('reading');
     slider.hidden=false;dial.hidden=true;
     $('.shop-read').hidden=true;$('.shop-return').hidden=false;
-    paintPages(index);
-    if(!reduced.matches){
+    if(!focusWork)paintPages(index);
+    if(!focusWork&&!reduced.matches){
       const flyleaf=$('.shop-cover-art').content.firstElementChild.cloneNode(true);
       $('.shop-binding').append(flyleaf);
       flyleaf.onanimationend=()=>flyleaf.remove();
@@ -525,8 +595,9 @@ window.createSpringShop = function createSpringShop(works, choose){
     $('.shop-return').focus({preventScroll:true});
   }
   function shutBook(focus=true){
-    $('.shop-flyleaf')?.remove();
-    turn?.remove();turn=null;
+    clearTurn();
+    focused=null;
+    shop.classList.remove('book-focused');
     reading=false;
     book.hidden=true;room.inert=false;shop.classList.remove('reading');
     slider.hidden=true;dial.hidden=false;
@@ -538,7 +609,8 @@ window.createSpringShop = function createSpringShop(works, choose){
   }
   function dismiss(){
     if(walk){shop.close();return}
-    if(reading)shutBook();
+    if(focused!==null)returnToSpread();
+    else if(reading)shutBook();
     else if(detail)releaseDetail();
     else if(inside)walkTo(false);
     else shop.close();
@@ -558,7 +630,7 @@ window.createSpringShop = function createSpringShop(works, choose){
   $('.shop-read').onclick=()=>openBook(0);
   $('.shop-return').onclick=()=>shutBook();
   prev.onclick=()=>advance(-1);next.onclick=()=>advance(1);
-  slider.oninput=()=>paintPages(+slider.value-1);
+  slider.oninput=()=>browse(+slider.value-1);
   shop.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
   shop.addEventListener('close',()=>{
     if(shop.open)return;
@@ -584,7 +656,7 @@ window.createSpringShop = function createSpringShop(works, choose){
     if(dir){e.preventDefault();advance(dir);if(!reading)dial.focus({preventScroll:true})}
     if(e.key==='Home'||e.key==='End'){
       e.preventDefault();
-      if(reading)paintPages(e.key==='Home'?0:works.length-1,true);
+      if(reading)browse(e.key==='Home'?0:works.length-1);
       else {releaseDetail(false);rotate(target+wrap(viewX(e.key==='Home'?0:stops().length-1)-target))}
     }
   });
@@ -598,7 +670,7 @@ window.createSpringShop = function createSpringShop(works, choose){
   },{passive:false});
   shop.addEventListener('pointerdown',e=>{
     blockClick=false;
-    if(e.target.closest('.glass-pick-row,.glass-back,.shop-note button'))return;
+    if(e.target.closest('.glass-pick-row,.glass-back,.shop-note button,.shop-detail button'))return;
     if(walk||!e.isPrimary||e.button!==0||!e.target.closest('.shop-room,.shop-spread,.shop-dial'))return;
     drag={id:e.pointerId,start:e.clientX,startY:e.clientY,passage:e.target.closest('.shop-portal,.shop-gate'),from:yaw,scale};
   });
@@ -628,7 +700,7 @@ window.createSpringShop = function createSpringShop(works, choose){
   },true);
   window.addEventListener('resize',resize);
   compact.addEventListener('change',resize);
-  return (index=-1,route='')=>{
+  function visitShop(index=-1,route=''){
     if(reading)shutBook(false);
     releaseDetail(false);
     walk=null;
@@ -637,15 +709,17 @@ window.createSpringShop = function createSpringShop(works, choose){
     setRoom(false);
     autoEnter=route==='glasshouse';
     prepare();
-    const back=index>=0&&returnVisit?.index===index;
     active=-1;
-    yaw=target=route?door:back?returnVisit.yaw:viewX(0);
+    yaw=target=autoEnter||route==='passage'?door:viewX(0);
     shift=toShift=0;
     zoom=toZoom=1;
-    shop.showModal();
+    if(!shop.open)shop.showModal();
     resize();
-    if(index>=0&&(!back||returnVisit.reading))openBook(index);
+    if(route==='book')openBook(index);
+    else if(index>=0)showWork(index);
     else shop.focus({preventScroll:true});
     if(autoEnter)walkTo(true);
-  };
+  }
+  visitShop.showWork=showWork;
+  return visitShop;
 };
