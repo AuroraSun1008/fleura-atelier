@@ -1,12 +1,12 @@
 /* Photo editions and frontispiece */
-.has-art .seal,.inspecting :is(#silk-front,#silk-back){display:none}
+.inspecting :is(#silk-front,#silk-back){display:none}
 .has-art #bunch {clip-path:none}
 .has-art #flowers {filter:drop-shadow(8px 16px 16px #261d171a)}
 .frontispiece #flowers{filter:none}
 .has-art #specimen{top:53%;height:min(74.5dvh,52vw)}
 body.frontispiece #specimen{left:54%;height:min(76dvh,52vw)}
 body.frontispiece #verse{margin:3vh 0 1.7vh}
-.frontispiece #headline{font-size:min(6vw,10.2vh)}
+.frontispiece #headline{font-size:var(--display-size)}
 .frontispiece .copy{top:52.8%}
 .frontispiece #study-info{pointer-events:auto}
 #genres{top:max(10.7vh,66px)}
@@ -14,8 +14,8 @@ body.frontispiece #verse{margin:3vh 0 1.7vh}
 #catalog-list button{align-self:start}
 #catalog-list strong{line-height:1.35}
 #catalog-list span{line-height:1.6}
-#catalog-title{font-size:min(6.1vw,28px);font-weight:400;letter-spacing:.04em}
-#spring-credit{display:none;color:#875946;font:12px/1.6 var(--sans);text-decoration:none}
+#catalog-title{font-size:var(--text-size);font-weight:400;letter-spacing:.04em}
+#spring-credit{display:none;color:#875946;font:var(--label-size)/1.6 var(--sans);text-decoration:none}
 [data-deck=spring] #spring-credit{display:inline-block}
 #spring-credit:hover{text-decoration:underline}
 @media(max-width:430px){#catalog .dialog-top{min-height:40px}#catalog .dialog-top button{width:30px}#catalog #catalog-list{margin-top:15px}}
@@ -42,15 +42,15 @@ body.inspecting #bunch{clip-path:none}
 }
 @media(max-width:760px) and (orientation:portrait), (max-aspect-ratio:3/4){
  #mast #collection-link,#mast sup{display:none}
- #mast nav{font-size:clamp(10px,2.88vw,14px);gap:2.5vw}
- #mast .wordmark{font-size:clamp(27px,7.8vw,41px)}
+ #mast nav{font-size:var(--label-size);gap:2.5vw}
+ #mast .wordmark{font-size:var(--text-size)}
  #genres{top:max(7.7dvh,54px)}
  .has-art[data-deck] #specimen,body.frontispiece[data-deck] #specimen{height:min(40.5dvh,101vw);left:50%;top:38%}
  .has-art[data-deck=spring] #specimen,.has-art[data-deck=preview] #specimen{height:min(47dvh,103vw);top:33.9%}
  .frontispiece .copy{top:59%}
- .frontispiece #headline{font-size:min(9.3vw,4.65dvh)}
+ .frontispiece #headline{font-size:var(--display-size)}
  body.frontispiece #verse{margin:1.15vh 0 0}
- .original #verse{max-width:74vw;font-size:11px}
+ .original #verse{max-width:74vw;font-size:var(--label-size)}
  #studio .output-tools{gap:2.6vw}
  #studio .studio-nav{flex-wrap:wrap}
  .studio-left{gap:2.6vw}
@@ -62,22 +62,22 @@ body.inspecting #bunch{clip-path:none}
  #studio .studio-nav{display:grid;padding:6px 4vw;grid-template-columns:1fr;gap:5px}
  #studio .studio-left,#studio .output-tools{justify-content:space-between}
  #studio .output-tools .preview{padding:6px 12px}
- #studio .studio-left button,#studio .output-tools button{font-size:11px}
+ #studio .studio-left button,#studio .output-tools button{font-size:var(--label-size)}
 }
 @media(max-height:685px) and (orientation:portrait){
  .has-art[data-deck=home] #specimen,body.frontispiece[data-deck=home] #specimen{height:36dvh;top:39.5%}
  body.frontispiece #verse{display:none}
- #leave-solo{font-size:10px;padding:3px 7px;top:0;right:-8vw}
+ #leave-solo{font-size:var(--label-size);padding:3px 7px;top:0;right:-8vw}
 }
 /* A photographic worktable. The plate always uses its complete source frame. */
-#unfold{position:fixed;inset:0;width:100%;height:100dvh;max-height:none;max-width:none;margin:0;background:#f4f0e8;padding:0;border:0;color:#332825;font:14px var(--sans);--line:#3b2e2924;--wine:#873f41;--forest:#233936}
+#unfold{position:fixed;inset:0;width:100%;height:100dvh;max-height:none;max-width:none;margin:0;background:#f4f0e8;padding:0;border:0;color:#332825;font:var(--label-size) var(--sans);--line:#3b2e2924;--wine:#873f41;--forest:#233936}
 #unfold[open]{display:flex;flex-direction:column;overflow:hidden}
 #unfold header,#unfold header section,#unfold nav,#unfold button,#unfold label{display:flex;align-items:center}
 #unfold header{height:78px;justify-content:space-between;padding:0 3.2vw;border-bottom:1px solid var(--line);position:relative}
 #unfold header div{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 #unfold header section{gap:22px}
-#unfold header strong{display:block;letter-spacing:.08em;margin-top:4px;font:500 21px var(--serif)}
-#unfold small{font:500 10px var(--sans);letter-spacing:.13em;color:#875946}
+#unfold header strong{display:block;letter-spacing:.08em;margin-top:4px;font:500 var(--text-size) var(--serif)}
+#unfold small{font:500 var(--label-size) var(--sans);letter-spacing:.13em;color:#875946}
 #unfold button{padding:8px 0;justify-content:center;gap:8px;white-space:nowrap}
 #unfold button:disabled{opacity:.42}
 #unfold button:hover,#unfold [aria-pressed=true]{color:var(--wine)}
@@ -86,11 +86,11 @@ body.inspecting #bunch{clip-path:none}
 .uf-grid{min-height:0;flex:1;display:grid;grid-template-columns:clamp(205px,19vw,325px) 1fr clamp(246px,22vw,345px)}
 .uf-grid aside{background:#fffcf780}
 .uf-grid .uf-left{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
-#unfold nav{gap:clamp(10px,2vw,32px);justify-content:center;font-size:13px}
+#unfold nav{gap:clamp(10px,2vw,32px);justify-content:center;font-size:var(--label-size)}
 .uf-left nav,.uf-center nav{min-height:66px}
 .uf-left nav button[aria-pressed=true]{box-shadow:0 1px currentColor}
 .uf-list{overflow:auto;overscroll-behavior:contain;padding:0 16px 20px;scrollbar-width:thin;scrollbar-color:#c4b5ae transparent}
-#unfold .uf-list button{width:100%;padding:7px 10px;gap:12px;border-radius:6px;text-align:left;justify-content:start;font-size:13px}
+#unfold .uf-list button{width:100%;padding:7px 10px;gap:12px;border-radius:6px;text-align:left;justify-content:start;font-size:var(--label-size)}
 #unfold .uf-list [aria-pressed=true]{background:#e9dfd4}
 .uf-list button:hover{background:#f3ece4}
 .uf-list button.removed{opacity:.44}
@@ -105,14 +105,14 @@ body.inspecting #bunch{clip-path:none}
 .uf-shot i{position:absolute;pointer-events:none;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;border:1.5px solid white;box-shadow:0 0 0 1px #422424a0,0 0 8px #3317172b}
 .uf-shot i:after{content:"";position:absolute;top:10%;right:10%;width:7px;aspect-ratio:1;background:white;border:1px solid #5631337a;border-radius:50%}
 .uf-shot i.ghost{border:2px dashed #983e42;background:#ffdba855}
-.uf-hint{font-size:13px;line-height:1.7;align-self:center;justify-self:center;min-height:60px;max-width:620px;text-align:center;padding:14px 0}
+.uf-hint{font-size:var(--label-size);line-height:1.7;align-self:center;justify-self:center;min-height:60px;max-width:620px;text-align:center;padding:14px 0}
 .uf-grid .uf-side{overflow:auto;padding:clamp(16px,2.2vw,39px);border-left:1px solid var(--line)}
-.uf-side h2{font:500 clamp(20px,2vw,32px)/1.3 var(--serif);margin:7px 0 12px}
+.uf-side h2{font:500 var(--text-size)/1.3 var(--serif);margin:7px 0 12px}
 .uf-card canvas{display:block;width:min(100%,24vh);margin:0 auto}
-.uf-side p,.uf-side a{font-size:12px;line-height:1.8;margin:14px 0;color:#725e52}
+.uf-side p,.uf-side a{font-size:var(--label-size);line-height:1.8;margin:14px 0;color:#725e52}
 .uf-side a{color:var(--wine);text-decoration:none}
 .uf-controls{border-top:1px solid var(--line);padding:12px 0}
-#unfold label{gap:8px;font-size:12px;height:35px}
+#unfold label{gap:8px;font-size:var(--label-size);height:35px}
 #unfold input{min-width:0;flex:1;accent-color:var(--wine);height:4px}
 .uf-controls output{width:34px;text-align:right}
 #unfold .uf-edit{justify-content:start;gap:8px}
@@ -127,36 +127,36 @@ body.inspecting #bunch{clip-path:none}
  #unfold header div{left:33%}
  #unfold header section{gap:13px}
  .uf-grid{grid-template-columns:172px 1fr 214px}
- #unfold nav{font-size:12px;gap:10px}
+ #unfold nav{font-size:var(--label-size);gap:10px}
  .uf-list{padding:0 8px}
- #unfold .uf-list button{font-size:11px;padding:6px}
+ #unfold .uf-list button{font-size:var(--label-size);padding:6px}
 }
 @media(max-width:780px),(max-aspect-ratio:3/4){
- #unfold header{height:54px;padding:0 4vw;font-size:12px}
+ #unfold header{height:54px;padding:0 4vw;font-size:var(--label-size)}
  #unfold header div{display:none}
- #unfold .uf-3d,#unfold .uf-learn button{font-size:11px;padding:9px 11px}
+ #unfold .uf-3d,#unfold .uf-learn button{font-size:var(--label-size);padding:9px 11px}
  .uf-grid{display:flex;flex-direction:column;overflow:auto}
  .uf-center{order:0;flex:1 0 min(48vh,108vw);padding:0 3vw}
  .uf-grid .uf-left{order:1;flex:none;display:flex;flex-direction:row;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0}
  .uf-left nav{flex-direction:column;padding:0 9px;min-width:68px;border-right:1px solid var(--line)}
  #unfold .uf-left button{padding:3px 0}
  .uf-center nav{min-height:39px}
- .uf-hint{min-height:27px;padding:5px 0;font-size:11px;max-height:58px;overflow:auto}
+ .uf-hint{min-height:27px;padding:5px 0;font-size:var(--label-size);max-height:58px;overflow:auto}
  .uf-list{display:flex;gap:5px}
  #unfold .uf-list button{flex-direction:column;min-width:66px;gap:2px;padding:4px}
  .uf-list canvas{width:36px;height:36px}
  .uf-list small{display:none}
  .uf-list span{max-width:70px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
  .uf-grid .uf-side{order:2;display:grid;grid-template-columns:minmax(88px,31%) 1fr;gap:4px 13px;padding:10px 4vw;flex:none}
- .uf-side h2{font-size:14px;margin:2px 0 0}
+ .uf-side h2{font-size:var(--label-size);margin:2px 0 0}
  .uf-card canvas{width:70px}
  .uf-card p{display:none}
  .uf-controls{border:0;padding:0}
  #unfold label{height:27px}
  #unfold .uf-edit{grid-column:2;grid-row:2}
  .uf-card{grid-row:1 / span 2}
- .uf-note,.uf-side a{grid-column:1 / span 2;margin:2px 0;font-size:10px;line-height:1.3;padding-top:5px}
- #unfold .uf-card small{font-size:9px;letter-spacing:0}
+ .uf-note,.uf-side a{grid-column:1 / span 2;margin:2px 0;font-size:var(--label-size);line-height:1.3;padding-top:5px}
+ #unfold .uf-card small{font-size:var(--label-size);letter-spacing:0}
  .uf-learn{grid-column:2;margin:0;padding:0;border:0}
  .uf-learn p{line-height:1.4;margin:6px 0}
 }
@@ -172,16 +172,16 @@ body.inspecting #bunch{clip-path:none}
 #photo-stage{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #camera-bar #photo-view{color:#84413e;font-weight:500}
 #camera-bar{width:min(420px,97%)}
-@media(max-width:475px){#camera-bar{gap:4px;font-size:11px}}
-#look-back{width:auto;padding:6px 11px;font-size:12px;background:#fff7;border-radius:27px;white-space:nowrap}
+@media(max-width:475px){#camera-bar{gap:4px;font-size:var(--label-size)}}
+#look-back{width:auto;padding:6px 11px;font-size:var(--label-size);background:#fff7;border-radius:27px;white-space:nowrap}
 #target-view{max-width:94vw;max-height:94dvh;color:#412e26;padding:12px;border:none;background:#faf7f0}
 #target-view::backdrop{background:#1d171499;backdrop-filter:blur(10px)}
 #target-view img{width:min(74vh,85vw);height:min(72dvh,102vw);object-fit:contain}
-#target-view button{display:block;margin:12px auto;font:13px var(--sans)}
+#target-view button{display:block;margin:12px auto;font:var(--label-size) var(--sans)}
 #unfold.comparing :is(.uf-controls,.uf-edit,.uf-list){opacity:.48;pointer-events:none}
-@media(max-width:900px){#studio #look-back{position:absolute;top:11%;right:3%;z-index:3;padding:5px 7px;border:1px solid #8f634238;font-size:10px}}
-@media(max-width:370px){#unfold header section{gap:8px}#unfold header{padding:0 2vw;font-size:11px}}
-#unfold .uf-refine{gap:1.1em;justify-content:start;flex-wrap:wrap;row-gap:0;margin-top:.4em;font-size:12px;color:var(--wine)}
+@media(max-width:900px){#studio #look-back{position:absolute;top:11%;right:3%;z-index:3;padding:5px 7px;border:1px solid #8f634238;font-size:var(--label-size)}}
+@media(max-width:370px){#unfold header section{gap:8px}#unfold header{padding:0 2vw;font-size:var(--label-size)}}
+#unfold .uf-refine{gap:1.1em;justify-content:start;flex-wrap:wrap;row-gap:0;margin-top:.4em;font-size:var(--label-size);color:var(--wine)}
 #unfold:is(.comparing,.practicing) .uf-refine,#unfold.tracing .uf-auto{display:none}
 #unfold.tracing .uf-shot canvas{cursor:crosshair}
 #unfold.tracing [inert]{opacity:.43}
@@ -212,7 +212,7 @@ body.frontispiece #specimen{height:min(77.5dvh,54vw)}
   filter:saturate(.85) contrast(.98) drop-shadow(-.5px -.6px .55px #ffefc280);
 }
 #unfold .uf-points{position:absolute;inset:0;pointer-events:none}
-.uf-points b{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:clamp(17px,1.6vw,24px);aspect-ratio:1;border:1px solid #fffa;border-radius:50%;background:#321b18cd;color:#fff1e5;font:500 10px var(--sans);letter-spacing:.05em}
+.uf-points b{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:clamp(17px,1.6vw,24px);aspect-ratio:1;border:1px solid #fffa;border-radius:50%;background:#321b18cd;color:#fff1e5;font:500 var(--label-size) var(--sans);letter-spacing:.05em}
 .uf-points b.here{background:#fff4e5;color:#94231a}
 #unfold.can-turn .uf-card canvas{cursor:grab;touch-action:none}
 #unfold.can-turn .uf-card canvas:active{cursor:grabbing}
@@ -224,14 +224,14 @@ body.frontispiece #specimen{height:min(77.5dvh,54vw)}
 #unfold.registered .uf-map[aria-pressed=true]{color:var(--wine);text-decoration:underline;text-underline-offset:5px}
 @media(max-width:780px),(max-aspect-ratio:3/4){
  #unfold.registered .uf-card canvas{width:82px}
- #unfold.registered .uf-center nav{gap:clamp(5px,2.1vw,13px);font-size:11px;justify-content:center}
+ #unfold.registered .uf-center nav{gap:clamp(5px,2.1vw,13px);font-size:var(--label-size);justify-content:center}
  #unfold.registered .uf-controls{padding:0}
  #unfold.registered .uf-list button{gap:2px}
 }
 
 /* The red letter uses the watercolour material on the live model. */
 body[data-screen=studio]:has(#board[data-crimson]) .grain,
-body.art-only :is(#silk-front,#silk-back,#watermark){display:none}
+body.art-only :is(#silk-front,#silk-back){display:none}
 body.crimson .grain{opacity:.11}
 body.crimson #live-work{filter:drop-shadow(-.55px -.6px .48px #ffe7bc8a) drop-shadow(0 0 3px #ffd79a1a)}
 body.crimson #specimen{aspect-ratio:1;filter:none}
@@ -248,14 +248,14 @@ body.crimson #details dd{line-height:1.32}
 #unfold.registered .uf-center nav{gap:clamp(6px,1.45vw,23px)}
 @media(max-width:780px),(max-aspect-ratio:3/4){
  #unfold.registered .uf-center nav{gap:clamp(6px,2.15vw,14px)}
- #unfold.registered .uf-refine{font-size:11px;gap:4px 9px}
+ #unfold.registered .uf-refine{font-size:var(--label-size);gap:4px 9px}
 }
 @media(max-width:350px){
- #unfold.registered .uf-center nav{font-size:10px}
- #unfold.registered .uf-refine{font-size:10px;gap:2px 6px}
+ #unfold.registered .uf-center nav{font-size:var(--label-size)}
+ #unfold.registered .uf-refine{font-size:var(--label-size);gap:2px 6px}
 }
 body:not(.crimson) #art-view{display:none}
-body.art-only :is(#mast,#genres,.copy,#details,#film-tools,#steps,.seal,#work-actions [data-action=keep]){display:none}
+body.art-only :is(#mast,#genres,.copy,#details,#film-tools,#steps,#work-actions [data-action=keep]){display:none}
 body.art-only #specimen{left:50%;top:49%;height:min(75dvh,91vw);aspect-ratio:1}
 body.art-only #work-actions{left:50%;right:auto;bottom:max(env(safe-area-inset-bottom),2.8dvh);transform:translateX(-50%);gap:3em}
 body.art-only #work-actions button{opacity:.8;color:var(--ink)}
@@ -265,7 +265,7 @@ body.art-only #work-actions button{opacity:.8;color:var(--ink)}
  body.crimson:not(.art-only) #work-actions{gap:3.5vw}
 }
 body.crimson.art-only[data-deck] #specimen{left:50%;top:49%;height:min(75dvh,94vw)}
-#unfold .uf-cut{position:absolute;display:grid;place-items:center;transform:translate(-50%,0);width:clamp(17px,1.6vw,24px);aspect-ratio:1;border:1px solid #fff7f2;border-radius:50%;background:#973748;color:#fff7f2;font:500 10px var(--sans);pointer-events:none}
+#unfold .uf-cut{position:absolute;display:grid;place-items:center;transform:translate(-50%,0);width:clamp(17px,1.6vw,24px);aspect-ratio:1;border:1px solid #fff7f2;border-radius:50%;background:#973748;color:#fff7f2;font:500 var(--label-size) var(--sans);pointer-events:none}
 @media(max-aspect-ratio:3/4){
  body.crimson.art-only[data-deck] #specimen{height:min(69dvh,127vw)}
 }
@@ -277,16 +277,11 @@ body.crimson.art-only[data-deck] #specimen{left:50%;top:49%;height:min(75dvh,94v
 /* The landing reel leaves the upper edge free for the bouquet. */
 body[data-screen=loading] #backdrop{background:radial-gradient(ellipse at 53% 46%,#264548,#0b191d 94%)}
 body[data-screen=loading] :is(#mast,#film-tools,#steps){transition:none}
-#catalog-library,#catalog-filter{color:#8d5040;font-size:13px;margin-top:10px;display:block}
+#catalog-library,#catalog-filter{color:#8d5040;font-size:var(--label-size);margin-top:10px;display:block}
 #catalog-library:hover,#catalog-filter:hover{text-decoration:underline}
 .reference-views img{object-fit:contain;background:radial-gradient(#53434c,#271e2a)}
-.reference-views button{font:12px var(--sans);line-height:2}
-@media(min-width:980px) and (min-aspect-ratio:5/4) and (min-height:635px){
- body.frontispiece.has-art:not(.art-only):has(#genres[hidden]) .seal{
-   display:block;bottom:14%;width:min(6.1vw,9vh);right:calc(var(--edge) + 1.4vw);
-   opacity:.68;pointer-events:none
- }
-}
+.reference-views button{font:var(--label-size) var(--sans);line-height:2}
+
 @media(max-width:760px) and (orientation:portrait), (max-aspect-ratio:3/4){
  body.frontispiece[data-deck]:not(.art-only):has(#genres[hidden]) #specimen{top:33%;height:min(49dvh,106vw)}
  #ticks:not(.many) button{width:3.3vw}
@@ -296,8 +291,7 @@ body[data-screen=loading] :is(#mast,#film-tools,#steps){transition:none}
  #ticks:not(.many) button{width:2.55vw}
  #ticks:not(.many) button[aria-current=true]{width:4.6vw}
  #film-tools{gap:1.8vw}
- #episode{font-size:8px}
- #episode strong{font-size:22px}
+
 }
 @media(min-width:761px) and (max-width:1230px){
  #film-tools{gap:1.7vw}
@@ -308,8 +302,7 @@ body[data-screen=loading] :is(#mast,#film-tools,#steps){transition:none}
 
 /* Follow the cut of the actual paper rather than putting a second sash
    over the stones on the lilies or over the organza knot. */
-.frontispiece:is(.heart,[data-scene="6"]) #silk-front{display:none}
-.frontispiece:is(.heart,[data-scene="6"]) #silk-back{opacity:.52}
+.frontispiece:is(.heart,[data-scene="6"]) :is(#silk-front,#silk-back){display:none}
 .frontispiece:is(.heart,[data-scene="6"]) #bunch{position:relative}
 .frontispiece[data-scene="6"]:not(.inspecting) #specimen{aspect-ratio:726/1003}
 .frontispiece.heart:not(.inspecting) #specimen{aspect-ratio:793/993}
@@ -339,12 +332,12 @@ body.crimson.has-art #flowers{filter:saturate(.88) contrast(.965) drop-shadow(-.
 #unfold .uf-dye input[type=color]{background:transparent;min-width:24px;width:29px;height:24px;border:1px solid var(--line);padding:1px;border-radius:6px;cursor:pointer}
 #unfold .uf-dye input::-webkit-color-swatch-wrapper{padding:0}
 #unfold .uf-dye input::-webkit-color-swatch{border:0;border-radius:4px}
-#unfold .uf-natural{font-size:11px;color:var(--wine)}
+#unfold .uf-natural{font-size:var(--label-size);color:var(--wine)}
 #unfold .uf-palette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:1px 0 5px}
 #unfold .uf-palette button{padding:5px 0;border-radius:50%}
 #unfold .uf-palette button::before{content:"";width:min(78%,22px);aspect-ratio:1;background:var(--petal);border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
 #unfold .uf-palette button[aria-pressed=true]::before{outline:1px solid var(--wine);outline-offset:2px}
 @media(max-width:780px),(max-aspect-ratio:3/4){
- #unfold .uf-dye label{font-size:11px;gap:4px}
+ #unfold .uf-dye label{font-size:var(--label-size);gap:4px}
  #unfold .uf-palette{padding:0}
 }

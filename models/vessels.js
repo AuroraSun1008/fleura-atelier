@@ -881,12 +881,14 @@
     }
     strip([[0,0,33],[37,20,42],[85,28,53],[79,0,67],[39,-4,61],[0,0,42]], true, 1);
     strip([[0,0,34],[38,28,43],[69,40,57],[80,25,74],[54,4,70],[0,-2,42]], true, -1);
-    strip([[2,0,30],[28,-25,55],[71,-59,66],[82,-96,66],[109,-116,68]], false, 1);
-    strip([[2,0,31],[31,-22,51],[42,-74,72],[73,-102,75],[92,-144,48]], false, -1);
+    // Rest the tails outside the flared hem even on the unscaled wrapping.
+    // Keep their roots buried in the same knot as the loops.
+    strip([[2,0,33],[33,-25,55],[80,-59,71],[97,-95,82],[116,-131,62]], false, 1);
+    strip([[2,0,33],[34,-22,51],[72,-65,78],[99,-108,83],[115,-151,51]], false, -1);
     satin.patch(32, 12, (u,v) => {
       const a = PI * (v - .5);
       const r = cos(a) ** .45;
-      return [r * 14 * sin(TAU * u), tie + 12 * sin(a), 39 + 12 * r * cos(TAU * u),
+      return [r * 14 * sin(TAU * u), tie + 12 * sin(a), 38 + 15 * r * cos(TAU * u),
         .82 + .14 * sin(12 * PI * u)];
     }, color);
     deformations.set(satin.finish(), { ribbon: true });

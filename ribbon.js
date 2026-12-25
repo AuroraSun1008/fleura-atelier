@@ -21,7 +21,7 @@
     for(const c of planes)c.clearRect(0,0,W,H);
     if(amount<.01)return;
     const end=id===colors.length-1;
-    const size=end?Math.min(W*.52,H*.92):Math.min(W*(W<H?.45:.213),box.width*.77);
+    const size=end?Math.min(W*.52,H*.92):Math.min(W*(W<=H?.42:.184),box.width*.77);
     const radius=size*(1+.68*energy+.042*sin(time*.96));
     const x0=end?W/2:box.x+box.width*.5;
     // Encircle the folded paper below the four anemones on the first letter.

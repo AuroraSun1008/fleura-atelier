@@ -10,53 +10,53 @@
   color:#392827;
   background:#faf7ef;
   box-shadow:0 18px 75px #32181138;
-  font:14px/1.7 var(--sans);
+  font:var(--label-size)/1.7 var(--sans);
   overscroll-behavior:contain;
   overflow:auto;
 }
 #finishing::backdrop {background:#22120766;backdrop-filter:blur(10px)}
 #finishing[open] {animation:arrive .38s var(--ease)}
 #finishing .dialog-top {margin-bottom:22px}
-#finishing h2 {font:500 30px/1.2 var(--serif);letter-spacing:.05em}
+#finishing h2 {font:500 var(--text-size)/1.2 var(--serif);letter-spacing:.05em}
 #finish-close {margin-right:-9px}
 .finish-layout {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(18px,3vw,36px)}
 #finishing figure {min-width:0;margin:0}
 #finishing figure img {width:100%;height:auto;aspect-ratio:1;display:block;object-fit:contain;background:radial-gradient(ellipse at 48% 40%,#fffef8,#e9e0d2);border-radius:4px}
-#finishing figcaption {display:flex;justify-content:space-between;gap:16px;font-size:13px;padding-top:10px;white-space:nowrap}
+#finishing figcaption {display:flex;justify-content:space-between;gap:16px;font-size:var(--label-size);padding-top:10px;white-space:nowrap}
 #finishing figcaption span {overflow:hidden;text-overflow:ellipsis;color:#735f55}
-#finishing h3 {margin:0 0 10px;font:500 21px/1.3 var(--serif);letter-spacing:.04em}
-#finishing p {color:#635047;font-size:13px}
+#finishing h3 {margin:0 0 10px;font:500 var(--text-size)/1.3 var(--serif);letter-spacing:.04em}
+#finishing p {color:#635047;font-size:var(--label-size)}
 #finishing label {display:block;margin:20px 0 8px}
-#finishing label span {font-size:12px;color:#73635a;margin-left:8px}
+#finishing label span {font-size:var(--label-size);color:#73635a;margin-left:8px}
 #finish-instructions {
   width:100%;min-height:84px;max-height:170px;resize:vertical;display:block;
-  font:inherit;font-size:14px;color:inherit;padding:10px 13px;background:#fffdf866;
+  font:inherit;font-size:var(--label-size);color:inherit;padding:10px 13px;background:#fffdf866;
   border:1px solid #59372f4d;border-radius:5px;user-select:text;-webkit-user-select:text;
 }
 #finish-instructions:focus {outline:1px solid #803537;outline-offset:1px}
-#finishing .finish-notice {font-size:12px;line-height:1.65;margin:14px 0}
+#finishing .finish-notice {font-size:var(--label-size);line-height:1.65;margin:14px 0}
 #finish-config:not(:empty),#finish-message:not(:empty) {
-  color:#873f38;font-size:13px;line-height:1.65;overflow-wrap:anywhere;
+  color:#873f38;font-size:var(--label-size);line-height:1.65;overflow-wrap:anywhere;
   user-select:text;-webkit-user-select:text;margin:12px 0 0;
 }
 .finish-controls,#finish-actions {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
 #finish-options .finish-controls {margin-top:18px}
 #finish-modes {display:flex;gap:3px;background:#4931210a;border:1px solid var(--finish-rule);border-radius:6px;padding:3px;margin-top:14px}
-#finish-modes button {flex:1;border-radius:4px;padding:7px 3px;font-size:13px;line-height:1.4;color:#785e55}
+#finish-modes button {flex:1;border-radius:4px;padding:7px 3px;font-size:var(--label-size);line-height:1.4;color:#785e55}
 #finish-modes button[aria-pressed=true] {background:#fffdf7;color:#452624;box-shadow:0 1px 5px #39282722}
 #finish-options .finish-controls {gap:10px}
 #finish-local {text-decoration:none}
 #finish-method {font-weight:400}
 #finish-local-hint {display:block;margin-top:5px}
 #finish-actions .finish-controls {gap:14px}
-.finish-controls :is(button,a) {padding:10px 0;font-size:13px;white-space:nowrap}
+.finish-controls :is(button,a) {padding:10px 0;font-size:var(--label-size);white-space:nowrap}
 .finish-controls .finish-primary {color:white;background:var(--finish-brown);border-radius:28px;padding:11px 24px;margin-left:auto;letter-spacing:.05em;transition:background .2s}
 .finish-controls .finish-primary:enabled:hover {background:#763b39}
 .finish-controls a {display:inline-flex;align-items:center;color:inherit;text-decoration:none;gap:6px}
 .finish-controls a svg {width:17px;height:17px}
 .finish-controls :is(a,button:not(.finish-primary)):hover {color:var(--rose)}
 #finish-actions {padding-top:18px;margin-top:22px;border-top:1px solid var(--finish-rule)}
-#finish-actions p {font-size:12px}
+#finish-actions p {font-size:var(--label-size)}
 #finish-actions .finish-controls {margin-left:auto}
 #finish-pending {text-align:center;padding:24px 0}
 #finish-pending p {max-width:20em;margin:10px auto 0}
@@ -76,13 +76,13 @@
 @media(max-width:660px) {
   #finishing {padding:18px 5vw 23px}
   #finishing .dialog-top {margin-bottom:13px}
-  #finishing h2 {font-size:24px}
-  #finishing h3 {font-size:19px;margin-bottom:6px}
+  #finishing h2 {font-size:var(--text-size)}
+  #finishing h3 {font-size:var(--text-size);margin-bottom:6px}
   .finish-layout {grid-template-columns:1fr;gap:14px}
   #finishing figure {width:min(100%,30dvh);margin:auto}
-  #finishing figcaption {padding-top:5px;font-size:12px}
+  #finishing figcaption {padding-top:5px;font-size:var(--label-size)}
   #finishing label,#finish-options .finish-controls {margin-top:11px}
-  #finish-instructions {font-size:16px;line-height:1.5;height:75px;min-height:75px}
+  #finish-instructions {font-size:var(--text-size);line-height:1.5;height:75px;min-height:75px}
   #finishing .finish-notice {margin:10px 0}
   #finishing[data-phase=options] .finish-layout {grid-template-columns:39% minmax(0,1fr);gap:10px 16px}
   #finish-options {display:contents}
@@ -91,7 +91,7 @@
   #finish-options #finish-config:empty {display:none}
   #finishing[data-phase=options] figcaption {overflow:hidden}
   #finishing[data-phase=options] figcaption span {min-width:0}
-  #finishing .finish-copy p {font-size:12px;line-height:1.65}
+  #finishing .finish-copy p {font-size:var(--label-size);line-height:1.65}
   #finishing[data-phase=result] .finish-layout {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   #finishing[data-phase=result] figure {width:100%}
   #finishing[data-phase=result] figcaption span {display:none}
@@ -100,7 +100,7 @@
   .finish-controls .finish-primary {padding:10px 17px}
   #finish-actions .finish-primary {margin:0}
   #finish-actions .finish-controls {gap:5px 10px;justify-content:space-between}
-  #finish-actions .finish-controls :is(button,a) {font-size:12px}
+  #finish-actions .finish-controls :is(button,a) {font-size:var(--label-size)}
   #finish-back {flex-basis:100%;text-align:left;padding-block:2px}
 }
 #finishing.final-only {width:min(610px,94vw);padding:clamp(18px,3vw,30px)}

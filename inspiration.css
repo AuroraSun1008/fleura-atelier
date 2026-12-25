@@ -14,7 +14,7 @@
   border-radius:9px;
   background:#fbf9f3;
   color:var(--ins-ink);
-  font:14px/1.55 var(--sans);
+  font:var(--label-size)/1.55 var(--sans);
   overflow:hidden;
   box-shadow:0 20px 84px #28130135;
   overscroll-behavior:contain;
@@ -32,11 +32,11 @@
   align-items:center;
 }
 #inspiration header { gap:16px; padding:17px calc(var(--ins-pad) - 9px) 17px var(--ins-pad); border-bottom:1px solid var(--ins-line) }
-#inspiration h2 { font:500 27px/1.3 var(--serif); letter-spacing:.068em }
-#inspiration header i { font:italic 500 22px/1 var(--serif); color:var(--ins-wine) }
+#inspiration h2 { font:500 var(--text-size)/1.3 var(--serif); letter-spacing:.068em }
+#inspiration header i { font:italic 500 var(--text-size)/1 var(--serif); color:var(--ins-wine) }
 #inspiration button { transition:color .2s,background .2s,border-color .2s }
 #inspiration button:focus-visible,#inspiration canvas:focus-visible { outline:1.5px solid var(--ins-wine); outline-offset:2px }
-#inspiration small { font-size:12px; font-weight:400; line-height:1.6; color:var(--ins-quiet); letter-spacing:.018em }
+#inspiration small { font-size:var(--label-size); font-weight:400; line-height:1.6; color:var(--ins-quiet); letter-spacing:.018em }
 .ins-close,.ins-remove,.ins-prev,.ins-next {
   border-radius:50%;
   display:grid;
@@ -67,13 +67,13 @@
 }
 .ins-drop:has(.ins-pick:hover),.ins-drop.over { border-color:var(--ins-wine); background:#f5eae4 }
 .ins-pick { width:100%; text-align:left; padding:12px 16px; min-height:89px; gap:14px }
-.ins-pick strong { font-size:13px; font-weight:500; letter-spacing:.03em }
-#inspiration .ins-pick small { display:block; margin-top:3px; font-size:11px }
+.ins-pick strong { font-size:var(--label-size); font-weight:500; letter-spacing:.03em }
+#inspiration .ins-pick small { display:block; margin-top:3px; font-size:var(--label-size)}
 .ins-pick .ins-upload { width:34px; height:34px; flex:none; stroke-width:1.3; color:var(--ins-wine) }
 .ins-photo { width:62px; height:62px; flex:none }
 .ins-remove { position:absolute; top:4px; right:4px; width:30px; height:30px }
 .ins-remove svg { width:16px; height:16px }
-.ins-image-error { color:#9f2929; font-size:12px; margin:-10px 0 12px }
+.ins-image-error { color:#9f2929; font-size:var(--label-size); margin:-10px 0 12px }
 #ins-brief {
   display:block;
   width:100%;
@@ -82,7 +82,7 @@
   border:1px solid var(--ins-line);
   border-radius:5px;
   resize:vertical;
-  font:14px/1.57 var(--sans);
+  font:var(--label-size)/1.57 var(--sans);
   color:inherit;
   min-height:78px;
   max-height:24vh;
@@ -93,7 +93,7 @@
 #ins-brief::placeholder { color:#917c72 }
 .ins-examples { flex-wrap:wrap; gap:6px; margin:10px 0 20px }
 .ins-examples button,.ins-keep,.ins-method {
-  font-size:12px;
+  font-size:var(--label-size);
   padding:6px 10px;
   border-radius:20px;
   line-height:1.3;
@@ -101,7 +101,7 @@
 }
 .ins-examples button { background:#efe8de; color:#5d4438 }
 .ins-examples button:hover,.ins-keep:hover,.ins-keep[aria-pressed=true] { color:white; background:#75403d }
-.ins-reset { font-size:12px; font-weight:400; padding:4px 0; color:var(--ins-wine) }
+.ins-reset { font-size:var(--label-size); font-weight:400; padding:4px 0; color:var(--ins-wine) }
 .ins-reset:hover { text-decoration:underline; text-underline-offset:3px }
 .ins-palette { display:flex; gap:4px; margin:0 0 22px }
 .ins-palette input {
@@ -122,12 +122,12 @@
 .ins-palette input::-moz-color-swatch { border:1px solid #0000000e }
 .ins-palette input:hover { transform:translateY(-2px) }
 .ins-generate { gap:9px; margin-top:auto; flex-wrap:wrap }
-.ins-generate button { flex:1; padding:10px; font-size:13px; white-space:nowrap; border-radius:30px; color:var(--ins-wine); border:1px solid #7b333757 }
+.ins-generate button { flex:1; padding:10px; font-size:var(--label-size); white-space:nowrap; border-radius:30px; color:var(--ins-wine); border:1px solid #7b333757 }
 .ins-other { gap:8px; justify-content:center }
 .ins-other svg { width:16px; height:16px }
 .ins-generate .ins-ai { background:#f3e6e2 }
 .ins-generate button:hover { background:#ecd9d1 }
-#inspiration .ins-status { display:block; font-size:11px; margin-top:9px; text-align:center }
+#inspiration .ins-status { display:block; font-size:var(--label-size); margin-top:9px; text-align:center }
 .ins-stage {
   --ins-glow:#fffcf6;
   --ins-shade:#eee3db;
@@ -152,7 +152,7 @@
 .ins-caption { position:absolute; z-index:1; top:17px; left:18px; right:18px; justify-content:space-between; pointer-events:none }
 .ins-caption .ins-keep { pointer-events:auto; border:1px solid var(--ins-line); background-color:#fff8; z-index:1 }
 .ins-caption .ins-keep:hover,.ins-caption .ins-keep[aria-pressed=true] { background-color:#71413b }
-.ins-method { font-size:11px; background:#fff9; color:#674f45; margin-right:auto }
+.ins-method { font-size:var(--label-size); background:#fff9; color:#674f45; margin-right:auto }
 .ins-canvas-area { position:relative; min-height:0; min-width:0; display:grid; place-items:center; container-type:size }
 .ins-canvas {
   width:min(99cqw,100cqh);
@@ -169,15 +169,15 @@
 .ins-next { right:12px }
 .ins-prev:hover,.ins-next:hover { background:#fff9 }
 .ins-stage figcaption { padding:0 22px 23px; text-align:center }
-.ins-stage h3 { font:500 22px/1.3 var(--serif); margin:0 0 5px; letter-spacing:.11em }
-.ins-recipe,.ins-wrap { color:#655048; font-size:12px; letter-spacing:.045em }
+.ins-stage h3 { font:500 var(--text-size)/1.3 var(--serif); margin:0 0 5px; letter-spacing:.11em }
+.ins-recipe,.ins-wrap { color:#655048; font-size:var(--label-size); letter-spacing:.045em }
 .ins-wrap { margin:8px auto 0; gap:11px; justify-content:center }
 .ins-wrap div { isolation:isolate }
 .ins-wrap i { display:block; width:13px; height:13px; border:1px solid #fff8; margin-left:-3px; border-radius:50% }
 .ins-wrap i:last-child { margin-left:4px; box-shadow:0 0 0 1px #9a776858 }
 #inspiration footer { justify-content:space-between; border-top:1px solid var(--ins-line); padding:18px var(--ins-pad); gap:16px }
 #inspiration footer>div { gap:10px }
-#inspiration footer button { font-size:14px; padding:11px 21px; border-radius:28px; letter-spacing:.05em; white-space:nowrap }
+#inspiration footer button { font-size:var(--label-size); padding:11px 21px; border-radius:28px; letter-spacing:.05em; white-space:nowrap }
 .ins-pack { border:1px solid #73453d57; color:#5a352f }
 .ins-pack:hover { background:#f4e9e4 }
 .ins-apply { background:#512e2e; color:white }
@@ -195,8 +195,8 @@
 @media(max-width:720px){
   #inspiration { --ins-pad:20px; max-height:94dvh; width:min(96vw,540px) }
   #inspiration header { padding-block:8px; gap:12px }
-  #inspiration h2 { font-size:22px }
-  #inspiration header i { font-size:19px }
+  #inspiration h2 { font-size:var(--text-size)}
+  #inspiration header i { font-size:var(--text-size)}
   #inspiration footer { padding:12px 16px max(12px,env(safe-area-inset-bottom)) }
   #inspiration footer small { display:none }
   #inspiration footer>div { width:100% }
@@ -205,13 +205,13 @@
   .ins-input { padding:16px var(--ins-pad) }
   .ins-stage { display:flex; order:-1; flex:none; align-items:center; min-height:0; height:clamp(173px,28dvh,240px) }
   .ins-stage figcaption { width:44%; min-width:0; padding:23px 12px 8px 0; text-align:left }
-  .ins-stage h3 { font-size:18px; letter-spacing:.08em }
-  .ins-recipe,.ins-wrap { font-size:11px; letter-spacing:.02em }
+  .ins-stage h3 { font-size:var(--text-size); letter-spacing:.08em }
+  .ins-recipe,.ins-wrap { font-size:var(--label-size); letter-spacing:.02em }
   .ins-wrap { display:block; margin-top:6px }
   .ins-wrap div { margin:5px 0 0 2px }
   .ins-wrap i { width:10px; height:10px }
   .ins-caption { top:8px; left:10px; right:10px }
-  .ins-caption>* { font-size:10px; padding:4px 8px }
+  .ins-caption>* { font-size:var(--label-size); padding:4px 8px }
   .ins-canvas-area { width:56%; height:100% }
   .ins-canvas { width:min(108cqw,103cqh) }
   .ins-prev,.ins-next { top:auto; bottom:0; transform:none; width:32px; height:32px }
@@ -220,9 +220,9 @@
   .ins-drop { margin-bottom:12px }
   .ins-pick { min-height:62px; padding-block:7px }
   .ins-photo { width:48px; height:48px }
-  #ins-brief { height:74px; min-height:74px; font-size:16px; padding:9px 11px }
+  #ins-brief { height:74px; min-height:74px; font-size:var(--text-size); padding:9px 11px }
   .ins-examples { margin:8px 0 11px }
-  .ins-examples button { font-size:11px; padding:7px 10px }
+  .ins-examples button { font-size:var(--label-size); padding:7px 10px }
   .ins-palette { margin-bottom:13px }
   .ins-palette input { height:32px }
 }
@@ -233,7 +233,7 @@
   display:block;
   color:var(--ins-wine);
   letter-spacing:.01em;
-  font-size:12px;
+  font-size:var(--label-size);
   margin:9px 0 0;
   text-align:center;
 }
@@ -248,17 +248,17 @@ html:lang(en) #inspiration .ins-pick { padding-right:28px }
 @media(max-width:720px){
   html:lang(en) .ins-stage { height:auto; min-height:210px }
   html:lang(en) .ins-stage figcaption { padding-block:42px 15px }
-  html:lang(en) .ins-stage h3 { font-size:17px; line-height:1.15 }
+  html:lang(en) .ins-stage h3 { font-size:var(--text-size); line-height:1.15 }
   html:lang(en) .ins-canvas-area { align-self:stretch; height:auto }
   html:lang(en) .ins-canvas { width:min(100cqw,100cqh) }
   html:lang(en) .ins-recipe { line-height:1.35 }
-  html:lang(en) #inspiration footer button { font-size:13px; padding-inline:8px }
+  html:lang(en) #inspiration footer button { font-size:var(--label-size); padding-inline:8px }
   html:lang(en) #inspiration .ins-examples button { padding-inline:8px }
   html:lang(en) #ins-brief { min-height:94px }
 }
 @media(max-width:380px){
   html:lang(en) #inspiration footer>div { gap:6px }
-  html:lang(en) #inspiration footer button { font-size:12px; padding-inline:5px }
+  html:lang(en) #inspiration footer button { font-size:var(--label-size); padding-inline:5px }
   html:lang(en) #inspiration .ins-apply span { margin-left:2px }
-  html:lang(en) #inspiration .ins-caption>* { font-size:10px; padding-inline:5px }
+  html:lang(en) #inspiration .ins-caption>* { font-size:var(--label-size); padding-inline:5px }
 }

@@ -1,16 +1,16 @@
 /* Glasshouse cuttings */
-#spring-shop .basket-open{display:flex;align-items:center;gap:9px;font:500 clamp(11px,.9vw,16px) var(--sans);letter-spacing:.09em;text-transform:uppercase}
+#spring-shop .basket-open{display:flex;align-items:center;gap:9px;font:500 var(--label-size) var(--sans);letter-spacing:.09em;text-transform:uppercase}
 .basket-open svg{width:24px;height:24px;stroke-width:1.2}
-.basket-open b{display:grid;place-items:center;border:1px solid #fff8e887;color:#fff9ed;border-radius:22px;min-width:23px;height:23px;padding:0 5px;font-size:11px;letter-spacing:0}
+.basket-open b{display:grid;place-items:center;border:1px solid #fff8e887;color:#fff9ed;border-radius:22px;min-width:23px;height:23px;padding:0 5px;font-size:var(--label-size);letter-spacing:0}
 .walking .basket-open{visibility:hidden}
 .glass-pick-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:32vw;margin-top:21px}
 .glass-card .glass-pick{padding:13px 21px;display:inline-flex;align-items:center;gap:10px;background:#fff7e8;color:#163128;border-radius:27px;letter-spacing:.075em;margin:0}
 .glass-card .glass-pick:hover{background:#efcf9f}
 .glass-card .glass-pick svg{width:15px;height:15px;stroke-width:1.5}
-.pick-alternate{flex:0 0 100%;margin-bottom:-5px;font-size:13px}
-.picked-count{font:400 13px var(--sans);color:#f6e9d1}
+.pick-alternate{flex:0 0 100%;margin-bottom:-5px;font-size:var(--label-size)}
+.picked-count{font:400 var(--label-size) var(--sans);color:#f6e9d1}
 .glass-card .glass-back{margin-top:16px}
-#studio .board-actions .arrange-tool{width:auto;gap:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;padding:5px 11px;height:34px;white-space:nowrap;font-size:12px;color:#713b35}
+#studio .board-actions .arrange-tool{width:auto;gap:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;padding:5px 11px;height:34px;white-space:nowrap;font-size:var(--label-size);color:#713b35}
 #studio .arrange-tool svg{width:17px;height:17px;stroke-width:1.4}
 #studio.has-finish #layout-open{display:none}
 #studio .arrange-tool:disabled{opacity:.4}
@@ -30,62 +30,62 @@
   #studio .board-actions #orbit{width:29px;gap:0;font-size:0;padding:0;flex:none;justify-content:center}
   #studio .board-actions #orbit svg{width:17px}
   #studio .board-actions #stem-menu{width:15vw}
-  #studio .board-actions button[data-edit=clear],#studio .board-actions #tag-edit{width:31px;letter-spacing:0;font-size:11px}
+  #studio .board-actions button[data-edit=clear],#studio .board-actions #tag-edit{width:31px;letter-spacing:0;font-size:var(--label-size)}
   #studio .board-actions button[data-edit=undo],#studio .board-actions button[data-edit=redo]{width:7.4vw}
 }
 @media(max-aspect-ratio:9/10){
   .glass-card{padding-bottom:20dvh;background:linear-gradient(0deg,#081a15 17%,#0b211bf5 34%,#0b211b99 49%,transparent 65%)}
   .glass-pick-row{max-width:none;margin-top:12px;gap:9px}
-  .glass-card .glass-pick{padding:10px 15px;font-size:10px}
+  .glass-card .glass-pick{padding:10px 15px;font-size:var(--label-size)}
   .glass-card .glass-back{margin-top:.25em}
-  .pick-alternate{font-size:11px}
+  .pick-alternate{font-size:var(--label-size)}
 }
 @media(max-height:540px) and (orientation:landscape){
   .glass-card .glass-pick{padding:8px 15px}
   .glass-pick-row{gap:8px;margin-top:8px;max-width:45vw}
   .glass-card .glass-back{margin-top:0}
-  .glass-card h2{font-size:29px;margin:.18em 0}
+  .glass-card h2{font-size:var(--text-size);margin:.18em 0}
 }
 dialog.picking-panel{
   position:fixed;inset:0;margin:auto;box-sizing:border-box;
   width:min(536px,93vw);max-height:91dvh;padding:clamp(18px,3vw,36px);border:0;
   border-radius:14px;background:#faf7ef;color:#322c25;text-align:left;
-  font:400 14px/1.55 var(--sans);box-shadow:0 18px 80px #041c1436;overscroll-behavior:contain
+  font:400 var(--label-size)/1.55 var(--sans);box-shadow:0 18px 80px #041c1436;overscroll-behavior:contain
 }
 dialog.picking-panel::backdrop{background:#071c1573;backdrop-filter:blur(7px)}
 .picking-panel :is(header,footer){display:flex;align-items:center;justify-content:space-between;gap:12px}
 .picking-panel header{margin-bottom:16px}
-.picking-panel h2{font:italic 500 clamp(32px,4vw,46px)/1.15 var(--serif);letter-spacing:-.04em}
-:lang(zh-CN) .picking-panel h2{font:400 clamp(24px,3vw,32px)/1.4 var(--serif);letter-spacing:.08em}
-.picking-panel h3{font:500 11px/1.45 var(--sans);letter-spacing:.13em;text-transform:uppercase;margin:19px 0 9px}
-.picking-panel p{font-size:13px;color:#67594b;margin:12px 0 0;line-height:1.5}
+.picking-panel h2{font:italic 500 var(--text-size)/1.15 var(--serif);letter-spacing:-.04em}
+:lang(zh-CN) .picking-panel h2{font:400 var(--text-size)/1.4 var(--serif);letter-spacing:.08em}
+.picking-panel h3{font:500 var(--label-size)/1.45 var(--sans);letter-spacing:.13em;text-transform:uppercase;margin:19px 0 9px}
+.picking-panel p{font-size:var(--label-size);color:#67594b;margin:12px 0 0;line-height:1.5}
 .picking-panel button{color:inherit}
 .picking-panel .pick-close{width:35px;height:35px;display:grid;place-items:center}
 .pick-close svg{width:22px;height:22px}
 .pick-lines{overflow:auto;max-height:min(29dvh,290px);scrollbar-width:thin;overscroll-behavior:contain}
 .pick-lines>div{display:flex;align-items:center;gap:7px;border-bottom:1px solid #c8bdad82;padding:5px 0}
 .pick-lines img{width:48px;height:48px;object-fit:contain;margin-right:6px}
-.pick-lines span{flex:1;font:500 20px/1.17 var(--serif)}
-:lang(zh-CN) .pick-lines span{font-size:16px}
-.pick-lines button{width:32px;height:32px;border-radius:50%;border:1px solid #b9ab98;display:grid;place-items:center;font:400 17px/1 var(--sans)}
+.pick-lines span{flex:1;font:500 var(--text-size)/1.17 var(--serif)}
+:lang(zh-CN) .pick-lines span{font-size:var(--text-size)}
+.pick-lines button{width:32px;height:32px;border-radius:50%;border:1px solid #b9ab98;display:grid;place-items:center;font:400 var(--text-size)/1 var(--sans)}
 .pick-lines output{width:24px;text-align:center;font-variant-numeric:tabular-nums}
 .pick-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.pick-previews button{min-width:0;display:flex;flex-direction:column;align-items:center;border:1px solid #d7cdbe;padding:4px 0 11px;gap:3px;background:#fffdf780;border-radius:7px;font:500 clamp(12px,1vw,14px) var(--sans)}
+.pick-previews button{min-width:0;display:flex;flex-direction:column;align-items:center;border:1px solid #d7cdbe;padding:4px 0 11px;gap:3px;background:#fffdf780;border-radius:7px;font:500 var(--label-size) var(--sans)}
 .pick-previews canvas{width:100%;max-width:16dvh;height:auto;aspect-ratio:1;object-fit:contain}
 .pick-previews button[aria-pressed=true],.pick-previews button:hover{border-color:#325343;box-shadow:inset 0 0 0 .5px #325343;background:#eff1e6;color:#193c2c}
 .pick-lines button:hover,.pick-close:hover{background:#17392b10}
-.picking-panel footer{margin-top:22px;font-size:13px}
+.picking-panel footer{margin-top:22px;font-size:var(--label-size)}
 .pick-arrange{display:inline-flex;align-items:center;gap:11px}
 .picking-panel .pick-arrange{background:#1d4134;color:#fff8e8;border-radius:30px;padding:14px 22px}
 .pick-arrange:hover{background:#315744}
 .pick-arrange svg{width:23px;height:14px}
-.pick-resume{display:block;color:#664638;font-size:12px;width:100%;border-top:1px solid #c8bdad82;margin-top:19px;padding-top:14px}
+.pick-resume{display:block;color:#664638;font-size:var(--label-size);width:100%;border-top:1px solid #c8bdad82;margin-top:19px;padding-top:14px}
 .pick-more:hover,.pick-resume:hover{text-decoration:underline;text-underline-offset:4px}
 #shape-picker{width:min(710px,94vw)}
 #shape-picker .pick-previews{margin-top:22px}
 #shape-picker canvas{max-width:35dvh}
 @media(max-width:460px){
-  .picking-panel footer{font-size:12px;gap:5px}
+  .picking-panel footer{font-size:var(--label-size);gap:5px}
   .picking-panel .pick-arrange{padding:13px 14px;gap:6px}
   .pick-previews{gap:5px}
 }

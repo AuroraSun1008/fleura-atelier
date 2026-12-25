@@ -18,7 +18,6 @@
   const letterIndex=new Map(homeLetters.map((w,i)=>[w.id,i]));
   const springWorks=studio.examples.filter(w=>w.id.startsWith('anna-')).sort((a,b)=>+a.id.slice(5)- +b.id.slice(5));
   const springNumber=id=>fmt(springWorks.findIndex(w=>w.id===editions.canonical(id)));
-  document.querySelector('.spring-link sup').textContent=springWorks.length;
   const sat=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=sat(x),x*x*(3-2*x));
   const fmt=i=>String(i+1).padStart(2,'0');
@@ -37,7 +36,6 @@
   const labels=[...$('details').querySelectorAll('dt')];
   const notes=labels.map(el=>el.textContent);
   const star=document.querySelector('.pin');
-  const filmLabel=$('episode').querySelector('span:last-child');
   const uneditedPlate=w=>!w?.data?.changes&&!w?.data?.finishId?w?.data?.plate:null;
   function themeFor(entry){
     const key=typeof entry==='string'?entry:uneditedPlate(entry)||entry.id;
@@ -79,7 +77,6 @@
     }
     $('steps').hidden=count<2;
     $('ticks').classList.toggle('many',count>finale);
-    filmLabel.textContent='/  '+String(count).padStart(2,'0');
     body.dataset.deck=mode;
   }
   const editable=w=>typeof w==='string'?studio.examples.find(e=>e.id===w)||w:w;
@@ -128,7 +125,7 @@
     if(mode==='home'&&!query&&!studio.isStarred(currentKey()))home();else bookmarks();
   }
   let index=0,screen='loading',intro=null,now=0,last=0,animation=null,shakeTime=-20;
-  let film=null,stampAngle=10,letterStart=-5,ending=-10,cut=false,boardRect,rafId;
+  let film=null,letterStart=-5,ending=-10,cut=false,boardRect,rafId;
   const filmCuts=[6.20,8.10,9.88,11.65,13.42,15.30,17.11,20.68];
   const allImages=scenes.slice(0,finale).map((s,i)=>{
     const image=new Image(); image.src=editions.photo(homeLetters[i]);
@@ -184,7 +181,7 @@
     index=i;body.classList.remove('crimson','inspecting','original','frontispiece','has-art','heart');
     const current=custom(),data=current?.data;
     wind.setBouquet?.(i,data?.stems);
-    const [theme,title,verse,flowers,occasion,note,word]=scenes[i],alt=scenes[i][13];
+    const [theme,title,verse,flowers,occasion,note]=scenes[i],alt=scenes[i][13];
     const {key,work,ink,accent,shadow,background,edge}=appearance(i,current);
     body.dataset.scene=i;
     body.style.setProperty('--ink',ink);
@@ -224,7 +221,6 @@
     }
     const pos=deck?position:i;
     $('theme').textContent=work?(work.example?'Studio study':mode==='home'?'Home selection':'My arrangement'):theme;
-    $('no').textContent='Nº '+fmt(pos);
     const name=work?studio.displayName(data):'';
     const headline=work&&data.finishId&&!data.title?name.replace(/(花束|瓶花)$/,''):name;
     const lines=work?[headline,categories.isBouquet(data)?'Bouquet.':'In bloom.']:title.split('|');
@@ -246,7 +242,6 @@
     $('ingredients').textContent=work?species.slice(0,6).join('、')+(species.length>6?' 等':''):flowers;
     $('for').textContent=work?categories.supportName(data):occasion;
     $('greeting').textContent=work?(data.stems.length+' 枝 · '+(studio.can3D?categories.classify(work).shape:species.length+' 种花材')):'“'+note+'”';
-    $('watermark').textContent=work?'Fleura':word;
     if(work&&editions.byId[key]?.original){
       $('theme').textContent=key.startsWith('anna-')?'A spring anthology':'From the atelier';
       $('verse').textContent=(key.startsWith('anna-')?'华枝春满　'+springNumber(key)+' / '+springWorks.length:'灵感花作')+'　·　'+categories.classify(work).style;
@@ -260,7 +255,6 @@
       $('for').textContent=editions.names(work).slice(0,3).join('、')||'手绑';
       $('greeting').textContent=categories.classify(work).shape+' · '+data.stems.length+' 处花材';
     }
-    $('episode').querySelector('strong').textContent=fmt(pos);
     [...$('ticks').children].forEach((b,n)=>{
       b.setAttribute('aria-current',String(n===pos));
       b.hidden=!!deck&&deck.length>finale&&Math.abs(n-Math.max(3,Math.min(pos,deck.length-4)))>3;
@@ -281,7 +275,7 @@
     $('reel').hidden=false;
     body.classList.add('reel-playing');
     setScreen('opening');
-    animation=null;intro=now;cut=false;stampAngle=10;
+    animation=null;intro=now;cut=false;
     $('backdrop').style.background='';$('light').style.opacity='0';
     $('opening').style.opacity='1';
     document.querySelector('meta[name="theme-color"]').content='#f7f3ea';
@@ -398,10 +392,11 @@
       node.style.translate=(direction*(a-1)*22)+'px 0px';
       node.style.filter=a>.998?'none':'blur('+((1-a)*7)+'px)';
     }
-    $('watermark').style.opacity=.057*incoming*(1-exit);
     const rect=boardRect??(boardRect=$('specimen').getBoundingClientRect());
     if(!body.classList.contains('art-only')&&(!custom()||body.classList.contains('frontispiece')||body.classList.contains('original'))){
-      const silk=shape?1-ease((now-animation.start-.20)/.18):animation?.done?ease(age/.21):incoming;
+      // Clear both strands before the wipe reaches the binding. Reveal them
+      // only once the incoming flowers have passed through the mask.
+      const silk=shape?1-ease((now-animation.start-.04)/.13):ease((incoming-.25)/.75)*(1-exit);
       drawSilk(now,index,silk,tension,pointer.y,rect);
     }
   }
@@ -463,7 +458,6 @@
       $('finale').style.opacity=1-exit;
       drawSilk(now,finale,ease((now-ending)*1.4)*(1-exit),tension,0);
     }
-    $('gallery').querySelector('.seal').style.transform='rotate('+stampAngle+'deg)';
     const curtain=screen==='finale'&&!still&&!slide?now-ending-1.16:-1;
     const suspended=screen==='letter'&&body.classList.contains('crimson');
     wind.draw(now,{intro:age,slide,curtain,index,suspended,still,ambient:still||screen==='opening'?0:1,hand});
@@ -473,7 +467,6 @@
     if(document.hidden||$('spring-shop').open||screen==='studio'||$('album').open||$('unfold').open)return;
     const delta=last?Math.min(.12,(ms-last)/1000):0;
     last=ms;now+=delta;
-    if(!reduce.matches||film)stampAngle+=delta*10;
     draw();
     if(!reduce.matches||film||spinning)wake();
   }
@@ -619,7 +612,7 @@
     if(e.key==='ArrowLeft'||e.key==='ArrowUp')step(-1);
     if(e.key===' '){e.preventDefault();actions.shake()}
   });
-  let start=null,lastWheel=-2;
+  let start=null;
   document.addEventListener('pointerdown',e=>{
     if(screen==='studio'||document.querySelector('dialog[open]')||e.target.closest('#genres')){start=null;return}
     start={x:e.clientX,y:e.clientY};
@@ -650,14 +643,31 @@
     c.firstElementChild.textContent=b===$('bunch')?(body.classList.contains('heart')?($('gift').classList.contains('untied')?'系好':'解开'):'SHAKE'):'';
   });
   document.documentElement.addEventListener('pointerleave',()=>body.classList.remove('pointer'));
+  // A two-finger swipe arrives in small deltas followed by inertial scrolling.
+  // Accumulate the gesture, then wait for silence before accepting another.
+  let wheel=null;
   document.addEventListener('wheel',e=>{
-    if(!['letter','finale','opening'].includes(screen)||document.querySelector('dialog[open]')||e.target.closest('#genres'))return;
-    const amount=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-    const stamp=performance.now()/1000;
-    if(Math.abs(amount)>22&&stamp-lastWheel>.82){
-      lastWheel=stamp;step(Math.sign(amount));
+    if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||
+       !['letter','finale','opening'].includes(screen)||(!film&&deck?.length===1)||
+       document.querySelector('dialog[open]')||e.target.closest?.('#genres,input,textarea,select,[contenteditable]')){
+      wheel=null;
+      return;
     }
-  },{passive:true});
+    // Prevent horizontal history navigation, including during the momentum tail.
+    if(e.deltaX&&e.cancelable)e.preventDefault();
+    const stamp=performance.now();
+    if(!wheel||stamp-wheel.last>180)wheel={x:0,y:0,sent:false};
+    wheel.last=stamp;
+    if(wheel.sent)return;
+    const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
+    wheel.x+=e.deltaX*unit;
+    wheel.y+=e.deltaY*unit;
+    const horizontal=Math.abs(wheel.x)>Math.abs(wheel.y);
+    const distance=horizontal?wheel.x:wheel.y;
+    if(Math.abs(distance)<(horizontal?36:48))return;
+    wheel.sent=true;
+    step(Math.sign(distance));
+  },{passive:false});
   document.addEventListener('visibilitychange',()=>{last=0;wake()});
   addEventListener('resize',()=>{boardRect=null;hand.x=innerWidth/2;hand.y=innerHeight/2;pointer.x=pointer.y=0;wake()});
   reduce.addEventListener('change',()=>{if(reduce.matches){if(film)firstLetter();animation=intro=null;wind.clear()}wake()});

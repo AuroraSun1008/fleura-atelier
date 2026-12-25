@@ -41,15 +41,40 @@
   window.photoReady = async () => {
     while (pending.size) await Promise.all([...pending]);
   };
-  function opaque(photo,u,v){
-    if(!photo||u<0||v<0||u>=1||v>=1)return false;
+  function maskFor(photo){
     if(!photo.mask){
       const tile=document.createElement('canvas');tile.width=tile.height=96;
       const ctx=tile.getContext('2d');ctx.drawImage(photo.img,0,0,96,96);
       try{photo.mask=ctx.getImageData(0,0,96,96).data}
-      catch{return true}
+      catch{return null}
     }
-    return photo.mask[(Math.floor(u*96)+Math.floor(v*96)*96)*4+3]>40;
+    return photo.mask;
+  }
+  function opaque(photo,u,v){
+    if(!photo||u<0||v<0||u>=1||v>=1)return false;
+    const mask=maskFor(photo);
+    return !mask||mask[(Math.floor(u*96)+Math.floor(v*96)*96)*4+3]>40;
+  }
+  // A sprite's nominal stalk end can land in empty space, especially on
+  // curved branches. Find the nearest solid point on the undyed cutout,
+  // then apply the same reflection, scale and rotation as the flower.
+  function socket(photo, hint) {
+    if (!photo) return hint;
+    if (photo.socket?.hint === hint) return photo.socket.point;
+    const [x,y] = hint;
+    const mask = maskFor(photo);
+    if (!mask) return hint;
+    let best = Infinity, point = hint;
+    for (let i=0; i<96*96; i++) {
+      const alpha = mask[i*4+3];
+      if (alpha<70) continue;
+      const u = (i%96+.5)/96-.5, v = (Math.floor(i/96)+.5)/96-.5;
+      // Prefer a fully opaque landing within six texels over a faint edge.
+      const d = (x-u)**2+(y-v)**2 + ((1-alpha/255)*6/96)**2;
+      if (d<best) { point=[u,v]; best=d; }
+    }
+    photo.socket = {hint,point};
+    return point;
   }
   function flowerPhoto(f, refresh) {
     const original = flora3D.items.find(it=>it.id===f.id)?.src || 'assets/heads/'+f.id+'.webp';
@@ -65,7 +90,7 @@
     lilac: [.58, .27, .48], polka: [.566, .18, .36], periwinkle: [.583, .28, .45],
     'snow-lace': [.53, .24, .435]
   };
-  const stalkEnds = {
+  const center = [0,.12], stalkEnds = {
     bougainvillea:[-.025,.405], wisteria:[.015,-.42], magnolia:[.07,.435], lemon:[.07,.43], orange:[0,.43],
     eucalyptus: [-.16,.465], olive: [-.05,.46], fern: [.075,.455], 'gold-fern': [-.1,.46],
     grass: [-.16,.46], 'silver-leaf': [0,.465], pine: [-.03,.45], berries: [-.04,.46],
@@ -96,7 +121,8 @@
       const w = span*Math.min(1,aspect)*(.72+.28*Math.abs(Math.cos(yaw)))*(f.flip ? -1 : 1);
       const h = span*Math.min(1,1/aspect)*(.74+.26*Math.abs(Math.cos(tilt-elev)));
       // The proxy may be a full spray. Its specimen can be a single blossom.
-      const [ax,ay] = specimen && !f.sprite.endsWith('-calla') ? [0,.12] : stalkEnds[f.id] || [0,.12];
+      const hint = specimen && !f.sprite.endsWith('-calla') ? center : stalkEnds[f.id] || center;
+      const [ax,ay] = socket(photo,hint);
       const endX = x + w*ax*Math.cos(roll)-h*ay*Math.sin(roll);
       const endY = y + w*ax*Math.sin(roll)+h*ay*Math.cos(roll);
       return { f, info, x, y, w, h, endX, endY, roll, z: depth*ct-dy*st, photo };
@@ -119,14 +145,13 @@
     ctx.shadowOffsetY = 4*scale;
     ctx.shadowColor = 'rgba(44,27,16,'+alpha+')';
   }
-  function stem(ctx,p,frame) {
+  function stem(ctx,p,frame,behind=false) {
     const {f,endX:x,endY:y} = p;
     const {wrap,baseY,def} = frame;
     const slot = clamp(f.slot ?? (x-450)/310,-1,1);
     const side = Math.sin((f.seed || 0)*1.8);
     const end = 450 + slot * (wrap ? 10 : Math.min(def.rx*.57,frame.width*.09));
     const d = baseY-y;
-    if (d < 0) return;
     const thick = (p.info.kind === '主花' ? 5.6 : 3.6)*(f.size || 1);
     ctx.beginPath();
     ctx.moveTo(end,baseY+10);
@@ -140,7 +165,7 @@
       ctx.translate(-thick*.12,0);
     }
     ctx.restore();
-    if (!frame.leaf || p.info.kind!=='主花' || d<65) return;
+    if (behind || !frame.leaf || p.info.kind!=='主花' || d<65) return;
     // A single photographed leaf from the eucalyptus cutout, rooted on the cubic above.
     const leaf=frame.leaf.img;
     const unit=leaf.naturalWidth/425;
@@ -227,6 +252,12 @@
     ctx.lineTo(left,rim(left));ctx.lineTo(450,rim(450));ctx.lineTo(left+width,rim(left+width));
     ctx.lineTo(900,rim(900));ctx.lineTo(900,0);ctx.closePath();ctx.clip();
     for (const p of poses) stem(ctx,p,frame);
+    ctx.restore();
+    // The front rim is approximate. Continue each stalk behind the actual
+    // silhouette so overhanging blooms stay attached outside its bounds.
+    ctx.save();
+    ctx.globalCompositeOperation='destination-over';
+    for (const p of poses) stem(ctx,p,frame,true);
     ctx.restore();
     for (const p of poses) head(ctx,p,scale);
     ctx.restore();

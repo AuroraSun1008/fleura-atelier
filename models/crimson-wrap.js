@@ -123,8 +123,11 @@
       // Folded sheets build thickness outwards from the waist, then turn
       // almost vertical beside the outer flowers. The inner folds sit lower.
       const tx=t+.21*sin(PI*t)*(1-.67*drop),tz=t+(.21-.392*drop)*sin(PI*t);
-      p.x*=1.01-.022*far;
-      p.z*=1.14+.18*drop;
+      // The side crowns are wider than their printed outlines. Leave room
+      // for the backs of the outer petals when the paper turns away.
+      const shoulder=clamp((.42-f)/.62)*sin(theta)**2;
+      p.x*=1.01-.022*far+.13*shoulder;
+      p.z*=1.14+.18*drop+.30*shoulder+.13*max(0,-f);
       let x=radius*sin(theta)*(1-tx)+p.x*tx;
       let z=radius*cos(theta)*(1-tz)+p.z*tz;
       const fold=(inner?-4:6)+1.3*crimp*(1-t)+t*(4.5*ridge+3*s+2*h);
