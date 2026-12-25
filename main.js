@@ -696,33 +696,40 @@
     if(e.deltaX&&e.cancelable)e.preventDefault();
     const stamp=performance.now();
     const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
+    // A gesture belongs to the area where it began. Its momentum must
+    // never turn a petal transition into a scrub (or the other way round).
+    const rail=screen==='letter'&&!film&&!!deck&&!!e.target.closest?.('#steps');
+    if(!wheel||stamp-wheel.last>180)wheel={rail,x:0,y:0};
+    wheel.last=stamp;
+    if(wheel.sent||wheel.rail!==rail)return;
+    if(!rail){
+      wheel.x+=e.deltaX*unit;
+      wheel.y+=e.deltaY*unit;
+      const horizontal=Math.abs(wheel.x)>Math.abs(wheel.y);
+      const distance=horizontal?wheel.x:wheel.y;
+      if(Math.abs(distance)<(horizontal?36:48))return;
+      step(Math.sign(distance));
+      // Entering the first letter rebuilds the ticks and clears wheel.
+      wheel={rail,sent:true,last:stamp};
+      return;
+    }
     const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY);
     const delta=(horizontal?e.deltaX:e.deltaY)*unit;
     if(!delta)return;
     const dir=Math.sign(delta);
-    if(!wheel||stamp-wheel.last>180||(!wheel.skip&&dir!==wheel.dir&&Math.abs(delta)>4)){
-      wheel={dir,base:animation?.slot??position,travel:0,count:0,due:0};
+    if(!wheel.dir||(dir!==wheel.dir&&Math.abs(delta)>4)){
+      wheel={rail,last:stamp,dir,base:animation?.slot??position,travel:0,count:0,due:0};
     }
-    wheel.last=stamp;
-    if(wheel.skip||dir!==wheel.dir||(wheel.count&&Math.abs(delta)<3))return;
+    if(dir!==wheel.dir||(wheel.count&&Math.abs(delta)<3))return;
     wheel.travel+=Math.abs(delta);
     const first=horizontal?32:44;
     if(wheel.travel<first)return;
-    if(film||!deck){
-      step(dir);
-      wheel={skip:true,last:stamp};
-      return;
-    }
     // A flick stops at the end of the row. A fresh gesture can wrap around.
     const span=(dir>0?deck.length-1-wheel.base:wheel.base)||deck.length-1;
     const count=Math.min(span,1+Math.floor((wheel.travel-first)/(horizontal?82:100)));
     if(count<=wheel.count)return;
     wheel.count=count;
     wheel.target=(wheel.base+dir*count+deck.length)%deck.length;
-    if(!horizontal&&count===1&&!animation&&!e.target.closest?.('#steps')){
-      step(dir);
-      return;
-    }
     wheel.pending=true;
     wake();
   },{passive:false});
