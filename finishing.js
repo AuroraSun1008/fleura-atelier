@@ -42,7 +42,7 @@
       <p>收藏后，写一张花束明信片。</p>
       <div class="finish-controls">
         <button id="finish-back">调整包装</button>
-        <a id="finish-download" download><svg><use href="#download"/></svg>下载 PNG</a>
+        <a id="finish-download" download><svg><use href="#download"/></svg>下载花束 PNG</a>
         <button id="finish-view">预览</button>
         <button class="finish-primary" id="finish-save">收藏成片</button>
       </div>
@@ -102,8 +102,8 @@
     current.mode = mode;
     for (const b of el('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
     el('guide').textContent = mode === 'wrap'
-      ? '保留所选花材和染色，把花枝收拢，用花纸和缎带包扎。花瓶会换成包装纸，细节可能变化。'
-      : '保留花器与配色，整理花枝，制作透明底成片。';
+      ? '保留花枝的高低和朝向，换上花纸与缎带。已有的包装会保留。'
+      : '按当前视角成片，保留花器、花枝位置和配色。';
     el('local').textContent = mode === 'wrap' ? '开始包装' : '生成成片';
   }
   for (const b of el('modes').children) b.onclick = () => setMode(b.dataset.mode);
@@ -128,9 +128,11 @@
       studio.message('无法读取画布，请重新打开花作。');
       return;
     }
-    current = {data: structuredClone(work.data), source, canvas, preview, apply};
+    current = {data: structuredClone(work.data), source, canvas, printModel: work.printModel, preview, apply};
     setMode('wrap');
     el('original').src = source;
+    const [day,dusk] = cardPaper.papers[cardPaper.themeFor(work.data.paper)];
+    el('original').style.background = 'radial-gradient(ellipse at 50% 40%,' + day + ',' + dusk + ')';
     el('name').toggleAttribute('data-no-i18n', studio.isCustomTitle(work.data));
     el('name').textContent = studio.displayName(work.data);
     save.disabled = view.disabled = false;
@@ -148,7 +150,7 @@
     try {
       const out = {};
       job.recipe = cardLink.recipe(job.data, job.mode);
-      const image = await localWrap(job.data, job.canvas, out, job.mode);
+      const image = await localWrap(job.data, job.canvas, out, job.mode, job.printModel);
       if (current !== job) return;
       if (!image?.startsWith('data:image/png;base64,')) throw Error();
       result.src = image;
@@ -181,6 +183,10 @@
       }
       if (current !== job) return;
       el('method').textContent = job.mode === 'wrap' ? '本机包装' : '本机合成';
+      const card = await postcard.proof(result, job.data);
+      if (current !== job) return;
+      el('card')?.remove();
+      result.after(card);
       download.href = image;
       download.download = 'Fleura-' + new Date().toISOString().slice(0, 10) + '.png';
       phase('result');
@@ -244,6 +250,7 @@
     if (dialog.open) return;
     current = null;
     for (const img of [el('original'), result]) img.removeAttribute('src');
+    el('card')?.remove();
     download.removeAttribute('href');
   };
   window.finishing = {open, restore, fullImage, cardSource};

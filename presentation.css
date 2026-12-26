@@ -32,7 +32,6 @@ body.frontispiece #headline{font-weight:400;letter-spacing:-.045em;line-height:.
 .frontispiece #headline em{font-weight:450;letter-spacing:-.046em;line-height:1.12}
 .eyebrow span{opacity:.94;letter-spacing:.16em}
 .eyebrow span:before,.original .eyebrow span:before{background:var(--accent);width:2.65em;margin:0 1.05em 0 0;opacity:1}
-body.frontispiece:not(.heart):not(.reel-playing) #verse{display:none}
 #gallery .letter-actions{margin-top:4.8dvh;gap:12px}
 #gallery .compose{
   padding:0 1.55em;height:clamp(44px,5.6dvh,54px);gap:1.65em;white-space:nowrap;letter-spacing:.025em;
@@ -202,14 +201,14 @@ body.art-only #work-actions button span{position:static;clip-path:none;width:aut
 .reading .shop-place{display:none}
 .book-index::before{content:'';width:13px;height:11px;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;border-block:1px solid currentColor;box-sizing:border-box}
 
-/* The cover carries just the name. The note holds the ingredients and dedication. */
-body.frontispiece:not(.reel-playing) #letter :is(.eyebrow,#verse,#details){display:none}
+/* A short dedication and a botanical note flank the central bouquet. */
+body.frontispiece:not(.reel-playing) #letter .eyebrow{display:none}
 body.frontispiece:not(.reel-playing) #gallery #headline{
-  margin:0;font:400 min(6.05vw,10.7dvh)/1.04 var(--serif);letter-spacing:-.048em;
+  margin:0;font:400 min(5.05vw,9.6dvh)/1.04 var(--serif);letter-spacing:-.048em;
   text-transform:capitalize;text-wrap:balance
 }
 :lang(zh-CN) body.frontispiece:not(.reel-playing) #gallery #headline{
-  font-size:min(5.8vw,10dvh);letter-spacing:.055em;line-height:1.25
+  font-size:min(4.55vw,9dvh);letter-spacing:.055em;line-height:1.25
 }
 .frontispiece:not(.reel-playing) #gallery .letter-actions{margin-top:3.7dvh}
 #gallery .letter-actions #study-info{
@@ -227,15 +226,27 @@ body.frontispiece:not(.reel-playing) #gallery #headline{
 #reference .ref-tags span{display:block;margin-bottom:8px}
 #reference .ref-tags span:last-child{color:var(--ink)}
 @media(min-aspect-ratio:1001/1000){
-  body.frontispiece:not(.art-only,.reel-playing) #gallery #specimen{left:64%;height:min(74dvh,56vw)}
-  body.frontispiece:not(.reel-playing) #gallery #letter .copy{left:8vw;width:36vw}
+  body.frontispiece:not(.art-only,.reel-playing) #gallery #specimen{left:50%;height:min(74dvh,54vw)}
+  body.frontispiece:not(.reel-playing) #gallery #letter .copy{left:var(--edge);width:24vw}
+  .frontispiece:not(.reel-playing) #gallery #verse{margin:2.3dvh 0 0;letter-spacing:.005em;line-height:1.4;text-wrap:pretty}
+  body.frontispiece:not(.art-only,.reel-playing) #gallery #details{display:block;width:19vw}
+  .frontispiece:not(.reel-playing) #gallery .letter-actions{gap:clamp(6px,.8vw,12px)}
+  .frontispiece:not(.reel-playing) #gallery .compose{gap:1em;padding-inline:1.2em}
+}
+@media(min-aspect-ratio:1001/1000) and (max-width:1210px){
+  .frontispiece:not(.reel-playing) #gallery .compose svg{display:none}
+  .frontispiece:not(.reel-playing) #gallery .compose{padding-inline:.9em}
+  .frontispiece:not(.reel-playing) #gallery .letter-actions{flex-wrap:wrap}
+}
+@media(min-aspect-ratio:1001/1000) and (max-width:885px){
+  .frontispiece:not(.reel-playing) #gallery .letter-actions .compose{flex-basis:100%;justify-content:center}
 }
 @media(max-aspect-ratio:1/1){
-  body.frontispiece:not(.art-only,.reel-playing) #gallery #letter .copy{top:65%}
+  body.frontispiece:not(.art-only,.reel-playing) #gallery #letter .copy{top:63%}
   body.frontispiece:not(.art-only,.reel-playing):has(#genres[hidden]) #gallery #specimen{top:37%;height:min(49dvh,104vw)}
-  body.frontispiece:not(.reel-playing) #gallery #headline{font-size:min(11.5vw,6.2dvh);line-height:1.1}
-  :lang(zh-CN) body.frontispiece:not(.reel-playing) #gallery #headline{font-size:min(10vw,5.8dvh)}
-  .frontispiece:not(.reel-playing) #gallery .letter-actions{margin-top:2.5dvh}
+  body.frontispiece:not(.reel-playing) #gallery #headline{font-size:min(9.2vw,5.3dvh);line-height:1.1}
+  :lang(zh-CN) body.frontispiece:not(.reel-playing) #gallery #headline{font-size:min(9vw,5.3dvh)}
+  .frontispiece:not(.reel-playing) #gallery .letter-actions{margin-top:1.8dvh}
   #gallery .letter-actions #study-info{width:40px}
   .frontispiece:not(.art-only) #work-actions button{min-width:0}
 }
@@ -245,4 +256,13 @@ body.frontispiece:not(.reel-playing) #gallery #headline{
 @media(max-height:540px) and (orientation:landscape){
   #gallery .letter-actions #study-info{width:34px}
   body.frontispiece:not(.art-only,.reel-playing) #gallery #specimen{height:65dvh}
+}
+
+@media(max-width:480px) and (orientation:landscape){
+  #mast nav,:lang(en) #mast nav{gap:5px;letter-spacing:0}
+  #mast #sound{width:28px;height:28px;gap:2px}
+  .wordmark svg{width:56px}
+  body.frontispiece:not(.art-only,.reel-playing) #gallery #specimen{height:48vw}
+  .frontispiece:not(.reel-playing) #gallery .letter-actions .compose{padding-inline:5px}
+  .frontispiece:not(.reel-playing) #gallery #details dd{font-size:var(--label-size)}
 }

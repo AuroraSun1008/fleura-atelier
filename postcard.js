@@ -10,6 +10,11 @@
     '关闭明信片':'Close postcard','花束插画':'Floral illustration',
     '收件人':'Recipient','署名':'From','写下祝福':'Write a message',
     '纸张颜色':'Paper color','松绿':'Pine','酒红':'Burgundy','桃粉':'Blush','鼠尾草绿':'Sage',
+    '自选颜色':'Custom color','上传背景':'Add photo','更换背景':'Replace photo',
+    '背景图会随链接分享。若链接过长，请发送图片。':'Your photo is included in the link. If the link is too long, send the PNG.',
+    '请选择不超过 12 MB 的 JPG、PNG 或 WebP 图片。':'Choose a JPG, PNG or WebP image up to 12 MB.',
+    '正在处理背景图…':'Preparing your photo…','本机空间不足，请保存图片。':'Storage is full. Save a PNG to keep this card.',
+    '下载花束 PNG':'Bouquet PNG',
     '保存图片':'Save PNG','复制链接':'Copy link','分享':'Share','分享链接':'Postcard link',
     '做一张明信片':'Create your own','正在打开明信片…':'Opening your postcard…',
     '这张明信片未能打开。请检查链接是否完整。':'This postcard could not open. Check that the link is complete.',
@@ -41,7 +46,12 @@
         <input id="card-from" aria-label="署名" placeholder="署名" autocomplete="off" maxlength="24">
       </div>
       <footer class="card-tools">
-        <div class="card-papers" role="group" aria-label="纸张颜色"></div>
+        <div id="card-background-tools">
+          <div class="card-papers" role="group" aria-label="纸张颜色"></div>
+          <label id="card-picker" title="自选颜色"><input type="color" id="card-tint" aria-label="自选颜色" value="#d8b48d"><span>自选颜色</span></label>
+          <button id="card-upload"><svg viewBox="0 0 24 24"><path d="M19 12v8H3V4h10m5-3v8m-4-4h8M3 17l6-7 5 6 2-2 3 3"/></svg><span>上传背景</span></button>
+          <input type="file" accept="image/jpeg,image/png,image/webp" id="card-background" hidden>
+        </div>
         <button id="card-download"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>保存图片</button>
         <button id="card-copy"><svg viewBox="0 0 24 24"><path d="m9 15 6-6m-4-2 2.8-2.8a4.3 4.3 0 0 1 6 6L17 13M7 11l-2.8 2.8a4.3 4.3 0 0 0 6 6L13 17"/></svg>复制链接</button>
         <button id="card-share" class="card-primary"><svg viewBox="0 0 24 24"><path d="M21 3 9 15m12-12-7 18-5-6-6-5Z"/></svg>分享</button>
@@ -56,16 +66,18 @@
   const art=el('art'),paper=el('paper'),copy=el('copy'),share=el('share'),download=el('download');
   const fields=['to','message','from'];
   const note='可直接在卡片上写字。收到链接的人能看到花作和留言。';
+  const photoNote='背景图会随链接分享。若链接过长，请发送图片。';
+  const fileError='请选择不超过 12 MB 的 JPG、PNG 或 WebP 图片。';
   const longLink='链接较长，若聊天应用截断链接，请发送图片。';
   const savedKey=id=>'fleura.postcard.'+id;
-  let current,version=0,url='',layout;
+  let current,version=0,upload=0,url='',layout;
   const assets=['assets/heads/red-anemone.webp','assets/grain.png'].map(src=>{
     const img=new Image();img.dataset.path=src;return img;
   });
   async function ready(){
     await Promise.all([
       ...assets.map(img=>{if(!img.src)img.src=img.dataset.path;return img.decode().catch(()=>{})}),
-      document.fonts.load('italic 500 32px Cormorant'),document.fonts.load('500 15px DM')
+      document.fonts.load('italic 500 32px Cormorant'),document.fonts.load('500 15px DM'),document.fonts.load('500 22px Cormorant')
     ]);
   }
   const feedback=text=>{el('feedback').textContent=text};
@@ -93,16 +105,18 @@
     }
     return rows;
   }
-  function typeset(id){
-    const field=el(id),[x,y,w,h]=layout[id],ctx=paper.getContext('2d');
-    const caption=id!=='message',zh=current.zh||/\p{Script=Han}/u.test(field.value);
-    const scale=sheet.getBoundingClientRect().width/layout.w;
+  function typeset(id,proof){
+    const field=proof?null:el(id), value=proof?proof.note[id]:field.value;
+    const [x,y,w,h]=(proof?.layout||layout)[id],ctx=proof?.ctx||paper.getContext('2d');
+    const caption=id!=='message',zh=(proof?.zh??current.zh)||/\p{Script=Han}/u.test(value);
+    const scale=proof?1:sheet.getBoundingClientRect().width/layout.w;
     let size=caption?(zh?25:31):(zh?28:36),rows,lh;
     do{
       ctx.font=font(size,zh);
-      rows=caption?[field.value]:lines(ctx,field.value,w-5);
+      rows=caption?[value]:lines(ctx,value,w-5);
       lh=size*(zh&&rows.length<5?1.55:1.3);
-      if(caption?ctx.measureText(field.value).width<=w-4:lh*rows.length<=h-3){
+      if(caption?ctx.measureText(value).width<=w-4:lh*rows.length<=h-3){
+        if(proof)break;
         field.style.font=font(size*scale,zh);
         field.style.lineHeight=(caption?h:lh)*scale+'px';
         // Native text wrapping can differ from canvas, especially in WebKit.
@@ -115,48 +129,71 @@
   function draw(){
     if(!current||sheet.hidden)return;
     layout=cardPaper.layout(mobile.matches);
-    cardPaper.paper(paper,layout,current.theme,current.zh,...assets);
+    cardPaper.paper(paper,layout,current.theme,current.zh,...assets,current);
     arrange(art,layout.art);
     for(const id of fields){arrange(el(id),layout[id]);typeset(id)}
-    [...papers.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current.theme)));
+    [...papers.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(!current.tint&&!current.photo&&i===current.theme)));
+    el('picker').classList.toggle('chosen',!!current.tint);
+    el('picker').style.setProperty('--tint',current.tint||'transparent');
+    el('tint').value=current.tint||cardPaper.papers[current.theme][1];
+    el('upload').classList.toggle('chosen',!!current.photo);
+    el('upload').querySelector('span').textContent=current.photo?'更换背景':'上传背景';
   }
   const resize=new ResizeObserver(()=>{
     if(current&&!sheet.hidden)for(const id of fields)typeset(id);
   });
   resize.observe(sheet);mobile.addEventListener('change',draw);
+  function print(c,img,page,proof){
+    const [x,y,w,h]=page.art;
+    const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+    const iw=img.naturalWidth*scale,ih=img.naturalHeight*scale;
+    c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
+    c.fillStyle='#422e28';
+    for(const id of fields){
+      const {x,y,rows,lh,size,zh}=typeset(id,proof);
+      c.font=font(size,zh);
+      rows.forEach((s,i)=>c.fillText(s,x,y+lh*(i+.5)+size*.32));
+    }
+  }
+  // A finished bouquet gets the same stationery as the editable postcard.
+  async function proof(img,data){
+    await ready();
+    const canvas=document.createElement('canvas'),zh=!lang.english;
+    const page=cardPaper.layout(mobile.matches);
+    canvas.id='finish-card';
+    canvas.setAttribute('role','img');
+    canvas.setAttribute('aria-label',zh?'花束明信片':'A floral postcard');
+    const theme=cardPaper.themeFor(data.paper);
+    cardPaper.paper(canvas,page,theme,zh,...assets);
+    const ctx=canvas.getContext('2d');
+    print(ctx,img,page,{layout:page,ctx,zh,note:defaults(zh)});
+    return canvas;
+  }
   function savePicture(){
     try{
       const canvas=document.createElement('canvas');
       canvas.width=paper.width;canvas.height=paper.height;
       const c=canvas.getContext('2d');
       c.drawImage(paper,0,0);c.scale(2,2);
-      const [x,y,w,h]=layout.art;
-      const scale=Math.min(w/art.naturalWidth,h/art.naturalHeight);
-      const iw=art.naturalWidth*scale,ih=art.naturalHeight*scale;
-      c.drawImage(art,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
-      c.fillStyle='#422e28';
-      for(const id of fields){
-        const {x,y,rows,lh,size,zh}=typeset(id);
-        c.font=font(size,zh);
-        rows.forEach((s,i)=>c.fillText(s,x,y+lh*(i+.5)+size*.32));
-      }
+      print(c,art,layout);
       const a=document.createElement('a');
       a.download='Fleura-postcard.png';a.href=canvas.toDataURL('image/png');a.click();
     }catch{feedback('暂时无法保存图片，请稍后重试。')}
   }
   function details(){
-    return {to:el('to').value,from:el('from').value,message:el('message').value,theme:current.theme,zh:current.zh};
+    return {to:el('to').value,from:el('from').value,message:el('message').value,theme:current.theme,zh:current.zh,tint:current.tint,background:current.background};
   }
   async function makeLink(save=false){
     const job=++version;
     el('url').hidden=true;url='';copy.disabled=share.disabled=true;
     const data=details();
-    if(save)try{localStorage.setItem(savedKey(current.id),JSON.stringify(data))}catch{}
+    let full=false;
+    if(save)try{localStorage.setItem(savedKey(current.id),JSON.stringify(data))}catch{full=true}
     try{
       const link=await cardLink.create({...data,image:current.image,recipe:current.recipe});
       if(job!==version)return;
       url=link;copy.disabled=share.disabled=false;
-      feedback(url.length>2048?longLink:note);
+      feedback(full?'本机空间不足，请保存图片。':data.background?photoNote:url.length>2048?longLink:note);
     }catch{if(job===version)feedback('链接生成失败，仍可保存图片。')}
   }
   function manual(){
@@ -176,13 +213,50 @@
     catch(err){if(err.name!=='AbortError')manual()}
   };
   download.onclick=savePicture;
-  ['松绿','酒红','桃粉','鼠尾草绿'].forEach((label,i)=>{
+  ['松绿','酒红','桃粉','鼠尾草绿',...cardPaper.stocks.map(p=>p.name)].forEach((label,i)=>{
     const b=document.createElement('button');
     b.setAttribute('aria-label',label);b.title=label;
-    b.style.setProperty('--swatch',cardPaper.papers[i][0]);
-    b.onclick=()=>{current.theme=i;draw();makeLink(true)};
+    b.style.setProperty('--swatch',cardPaper.papers[i][i<4?0:1]);
+    b.onclick=()=>changePaper({theme:i});
     papers.append(b);
   });
+  function changePaper(options){
+    if(!current||reader)return;
+    upload++;
+    Object.assign(current,{tint:undefined,background:undefined,photo:null},options);
+    draw();makeLink(true);
+  }
+  el('tint').oninput=event=>changePaper({tint:event.target.value});
+  el('upload').onclick=()=>el('background').click();
+  async function decode(src){
+    const img=new Image();img.src=src;await img.decode();return img;
+  }
+  el('background').onchange=async event=>{
+    const file=event.target.files[0];
+    event.target.value='';
+    if(!file||!current||reader)return;
+    const token=++upload;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024){
+      feedback(fileError);return;
+    }
+    const src=URL.createObjectURL(file);
+    try{
+      feedback('正在处理背景图…');
+      const img=await decode(src);
+      if(token!==upload)return;
+      // Only the downsampled pixels are retained for the card.
+      const scale=Math.min(1,1100/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#fcf5e7';ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img,0,0,c.width,c.height);
+      const background=c.toDataURL('image/jpeg',.84),photo=await decode(background);
+      if(token===upload)changePaper({background,photo});
+    }catch{if(token===upload)feedback(fileError)}
+    finally{URL.revokeObjectURL(src)}
+  };
   for(const id of fields){
     const field=el(id);
     field.readOnly=reader;
@@ -215,13 +289,13 @@
     const zh=!lang.english;
     return {...defaults(zh),zh,theme:0,image:await localWrap({stems,vase:'moon'},null,{},'keep')};
   }
-  el('saved').hidden=el('close').hidden=papers.hidden=reader;
+  el('saved').hidden=el('close').hidden=el('background-tools').hidden=reader;
   el('language').hidden=el('make').hidden=!reader;
   share.hidden=reader||!navigator.share;
   copy.classList.toggle('card-primary',share.hidden);
   if(reader)el('title').textContent='为你送来一束花';
   function reset(){
-    version++;current=null;url='';
+    version++;upload++;current=null;url='';
     sheet.hidden=download.hidden=copy.hidden=share.hidden=el('url').hidden=true;
     art.removeAttribute('src');el('url').value='';
     for(const id of fields)el(id).value='';
@@ -239,13 +313,14 @@
         let draft;
         try{draft=JSON.parse(localStorage.getItem(savedKey(id)))}catch{}
         const zh=!lang.english;
-        data={theme:0,zh,...defaults(zh),...draft,...(source||await finishing.cardSource(work))};
+        data={theme:cardPaper.themeFor(work.data.paper),zh,...defaults(zh),...draft,...(source||await finishing.cardSource(work))};
       }
       if(token!==version)return;
       art.src=data.image;
-      await Promise.all([art.decode(),ready()]);
+      const background=data.background?.startsWith('data:image/jpeg;base64,')?decode(data.background):null;
+      const [photo]=await Promise.all([background,art.decode(),ready()]);
       if(token!==version)return;
-      current={...data,id};
+      current={...data,id,photo};
       for(const id of fields){
         el(id).value=data[id]??'';
         el(id).dir='auto';
@@ -268,5 +343,5 @@
     lang.refresh();
     window.addEventListener('hashchange',()=>open());
     open();
-  }else window.postcard={open,forget(id){try{localStorage.removeItem(savedKey(id))}catch{}}};
+  }else window.postcard={open,proof,forget(id){try{localStorage.removeItem(savedKey(id))}catch{}}};
 })();

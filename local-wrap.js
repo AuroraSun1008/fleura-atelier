@@ -257,7 +257,7 @@
     // Small groups of leaves emerge between flower faces, following the
     // curve of the crown. Anchor each branch behind its flower.
     const flowers=points.filter(p=>!p.spray&&!p.leaf);
-    if(flowers.length){
+    if(flowers.length&&!data.finishMap?.fromPhoto){
       const count=clamp(Math.ceil(flowers.length*.47),1,8);
       const accent=flowers.reduce((v,p)=>v+p.f.id.charCodeAt(0),0);
       const branch=(image,baseX,baseY,length,rot)=>{
@@ -388,7 +388,51 @@
     ctx.putImageData(sheet,0,0);
   }
 
-  window.localWrap=async(data,_sourceCanvas,out={},mode='wrap')=>{
+  // A low arrangement may need to clear the front fold. Move the entire
+  // crown as one object so no pair of blooms swaps height or depth.
+  function bind(data){
+    let top=Infinity,bottom=-Infinity;
+    for(const f of data.stems){
+      const r=flora3D.items.find(m=>m.id===f.id).r*(f.size||1);
+      top=Math.min(top,f.y-r);
+      bottom=Math.max(bottom,f.y+r);
+    }
+    const scale=Math.min(1,455/Math.max(1,bottom-top));
+    const shift=Math.min(0,485-bottom*scale);
+    return {...data,vase:'ivory',layers:{},vaseDye:undefined,
+      stems:data.stems.map(f=>({...f,x:450+(f.x-450)*scale,y:f.y*scale+shift,
+        z:(f.z||0)*scale,size:(f.size||1)*scale}))};
+  }
+  let readerView;
+  async function studioPrint(canvas,data,convert,out,printModel){
+    const state=convert?bind(data):data;
+    const model=data.finishMap.view==='model';
+    if(model&&!printModel){
+      // Rebuild a shared, built-in arrangement without requiring an open editor.
+      try{
+        readerView??=createSpatial(surface(1),()=>{},true);
+        readerView.load(data);
+        printModel=readerView.printModel;
+      }catch{readerView=null}
+    }
+    if(model&&printModel)printModel(canvas,convert?state:null);
+    else{
+      // The front-view photo layer already handles yaw, tilt, depth sorting,
+      // individual stalk sockets and transparency, including on non-WebGL devices.
+      paintPhotoStage(canvas,state);
+      await photoReady();
+      if(!paintPhotoStage(canvas,state))throw Error('Missing botanical asset');
+    }
+    if(convert)out.vase=state.vase;
+    const points=project({...state,finishMap:null});
+    out.finishMap={fromPhoto:true,models:structuredClone(data.stems),
+      blooms:points.map(p=>[p.f.id,p.x,p.y,p.r,p.label,p.f.sprite]),
+      wrap:convert?[['花纸',500,578,145],['缎带',500,710,110]]:data.finishMap.wrap||[]};
+    print(canvas.getContext('2d'),canvas.width);
+    return canvas.toDataURL('image/png');
+  }
+
+  window.localWrap=async(data,sourceCanvas,out={},mode='wrap',printModel)=>{
     if(!data?.stems?.length)throw Error('Add a stem first');
     // A ceramic arrangement may still have hidden paper or ribbon settings
     // from earlier edits. Give its new ivory binding a fresh, visible bow.
@@ -396,10 +440,31 @@
     const styling=convert?{...data,vase:'ivory',layers:{}}:data;
     const size=1536;
     const canvas=surface(size),ctx=canvas.getContext('2d',{willReadFrequently:true}),scale=size/1000;
+    if(data.finishMap?.view)return studioPrint(canvas,data,convert,out,printModel);
+    // The editor for the cover plates provides its own transparent rendering.
+    if(sourceCanvas&&data.finishMap?.fromPhoto&&!convert){
+      ctx.drawImage(sourceCanvas,0,0,size,size);
+      out.finishMap=structuredClone(data.finishMap);
+      print(ctx,size);
+      return canvas.toDataURL('image/png');
+    }
+    // Legacy postcards have projected cutouts only. Keep their original layout.
     ctx.scale(scale,scale);
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     const points=project(data),frame=support(styling,points.length);
-    gather(points,frame);
+    if(data.finishMap?.fromPhoto){
+      // A fitted album plate has no live model. Fit its projected cutouts
+      // together above the new paper, retaining asymmetry and empty space.
+      const top=Math.min(...points.map(p=>p.y-p.r));
+      const bottom=Math.max(...points.map(p=>p.y+p.r));
+      const width=Math.max(...points.map(p=>Math.abs(p.x-500)+p.r));
+      const fit=Math.min(1,480/width,(frame.limit-65)/Math.max(1,bottom-top));
+      for(const p of points){
+        p.x=500+(p.x-500)*fit;
+        p.y=frame.limit-30+(p.y-bottom)*fit;
+        p.r*=fit;
+      }
+    }else gather(points,frame);
     const cache=new Map();
     const load=path=>{
       if(!cache.has(path)){

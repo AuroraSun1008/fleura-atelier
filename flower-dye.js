@@ -2,13 +2,13 @@
 // contrast between overlapping petals. The shared source always stays intact.
 (() => {
   'use strict';
-  const colors = Object.freeze(['#b43148','#ea8872','#efb4c7','#ffda78','#f9f2dc','#91b8d9','#9a79bf']);
+  const colors = Object.freeze(['#b43148','#ea8872','#efb4c7','#ffda78','#f9f2dc','#91b8d9','#9a79bf','#211e24']);
   const cache = new WeakMap();
   const light = (r,g,b) => Math.round((11*Math.max(r,g,b)+2*r+6*g+b)/20);
   const green = (r,g,b) => g>b+7 && (g>r+3 || (g<160 && g>.91*r && b<g*.58));
   const gold = (r,g,b) => r>=g && r-b>100 && g-b>45 && g>.5*r;
 
-  function recolor(data,hex,vessel) {
+  function recolor(data,hex,vessel,rose) {
     const hist = new Uint32Array(256);
     let count=0, greens=0, golds=0;
     for(let i=0;i<data.length;i+=4) {
@@ -37,7 +37,7 @@
     }
     // Protect the incidental green stems and gold stamens of a blossom.
     // A whole sprig of foliage or a yellow flower is itself dyeable.
-    const keepStem=!vessel&&greens<count*.32, keepPollen=!vessel&&golds<count*.15;
+    const keepStem=!vessel&&greens<count*.32, keepPollen=!vessel&&!rose&&golds<count*.15;
     for(let i=0;i<data.length;i+=4){
       if(!data[i+3])continue;
       const r=data[i],g=data[i+1],b=data[i+2],k=light(r,g,b);
@@ -69,7 +69,9 @@
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(image,0,0,width,height);
     const pixels=ctx.getImageData(0,0,width,height);
-    recolor(pixels.data,hex,vessel);
+    // The warm spiral in a rose is folded petals, not exposed pollen.
+    const rose=/(?:^|[-/])rose\.webp(?:[?#]|$)/i.test(source);
+    recolor(pixels.data,hex,vessel,rose);
     ctx.putImageData(pixels,0,0);
     // Bound the variants retained while a color picker is being dragged.
     // Closing a plate releases all of its cutouts and their cached variants.

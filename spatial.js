@@ -264,7 +264,7 @@
       }
     }
     let renderedPhoto=false;
-    function render(pixels,rotation=displayAngle??angle,study=false){
+    function render(pixels,rotation=displayAngle??angle,study=false,printing=false){
       if(!support)return;
       const solo=(!pixels||study)&&closeup&&selection(),red=isRed();
       const inspect=solo&&indexed(solo);
@@ -295,7 +295,7 @@
       const n=pixels||Math.round(clamp(canvas.clientWidth*Math.min(2,devicePixelRatio),800,1620));
       if(canvas.width!==n||canvas.height!==n)renderer.setSize(n,n,false);
       const front=solo?wrap(closeAngle)===0&&Math.abs(closeTilt)<=18:wrap(rotation)===0&&elevation<=18;
-      const usePhoto=!!(!red&&stage&&window.paintPhotoStage&&photo&&front&&!orbitMode&&!document.getElementById('wrap-editor').open);
+      const usePhoto=!!(!printing&&!red&&stage&&window.paintPhotoStage&&photo&&front&&!orbitMode&&!document.getElementById('wrap-editor').open);
       if(stage&&!pixels){
         stage.hidden=!usePhoto;canvas.style.opacity=usePhoto?'0':'';
         canvas.toggleAttribute('data-crimson',red);
@@ -555,6 +555,26 @@
         }
         if(!final)return change(true);
         const old=editStart;editStart=null;commit(old);
+      },
+      get printView(){return renderedPhoto?'photo':'model'},
+      // Use the same heads, camera, depth buffer and lighting as the editor.
+      // A temporary paper binding must not normalize the stems or touch undo.
+      printModel(target,binding){
+        const original={vase,layers,stems,vaseDye};
+        try{
+          if(binding){
+            ({vase,layers,stems,vaseDye}=binding);
+            sync();
+          }
+          render(target.width,angle,false,true);
+          target.getContext('2d').drawImage(canvas,0,0);
+        }finally{
+          if(binding){
+            ({vase,layers,stems,vaseDye}=original);
+            sync();
+          }
+          if(!viewer)render();
+        }
       },
       renderTo(ctx){
         render(ctx.canvas.width);ctx.drawImage(renderedPhoto?stage:canvas,0,0,900,900);render();

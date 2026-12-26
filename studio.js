@@ -1,14 +1,7 @@
 (() => {
   const $=id=>document.getElementById(id);
   const board=$('board');
-  const papers=[
-    {id:'linen',name:'亚麻',colors:['#fffef8','#e9e0d2']},
-    {id:'blush',name:'浅粉',colors:['#fff5f2','#e6bcc2']},
-    {id:'sage',name:'青苔',colors:['#f7f8ed','#c4cebc']},
-    {id:'sky',name:'晴空',colors:['#fafbff','#c1d1e6']},
-    {id:'apricot',name:'杏子',colors:['#fffcf1','#f0c397']},
-    {id:'snow',name:'素白',colors:['#ffffff','#f8f8f8']}
-  ];
+  const papers=cardPaper.stocks;
   const colors={'酒红':'#a12b42','裸粉':'#dc928d','奶油':'#ffe9c4','赤陶':'#c06644','鼠尾草':'#74836a','雾蓝':'#8196bb','丝绒黑':'#302833','薄荷':'#97cec1','丁香':'#9a77a4'};
   const icons={
     smaller:['缩小','minus'],larger:['放大','plus'],flip:['镜像','flip'],
@@ -811,9 +804,10 @@
       try{
         await art.ready;
         const source=image(1024),data=packageData();
-        // Projected points aid matching, but the painted source is sufficient.
-        try{if(art.landmarks)data.finishMap=art.landmarks()}catch{}
-        finishing.open({data},source,fn,showFinish);
+        const view=art.printView||'photo';
+        if(!art.spatial)data.elevation=0;
+        data.finishMap={...art.landmarks?.(),view};
+        finishing.open({data,printModel:art.printModel},source,fn,showFinish);
       }catch{message('无法读取画布，请通过本地预览打开花作')}
     },
     async preview(fn){

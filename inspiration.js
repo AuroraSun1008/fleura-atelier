@@ -37,6 +37,16 @@
         </div>
         <div class="ins-label"><span>灵感色板</span><button class="ins-reset">恢复配色</button></div>
         <div class="ins-palette" aria-label="点选颜色进行调整"></div>
+        <fieldset class="ins-dye" hidden>
+          <div class="ins-label">
+            <label for="ins-flower">花朵染色</label>
+            <select id="ins-flower"></select>
+            <button class="ins-dye-reset">恢复原色</button>
+          </div>
+          <div class="ins-pigments">
+            <span class="dye-custom" title="自由选色"><input type="color" aria-label="自由选色"></span>
+          </div>
+        </fieldset>
         <div class="ins-generate">
           <button class="ins-other"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 16-5l2 3m0-6v6h-6m6 2a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/></svg>换一种搭配</button>
           <button class="ins-ai" hidden>用本机 AI 设计</button>
@@ -68,6 +78,8 @@
   const get=s=>dialog.querySelector(s), brief=get('#ins-brief'), input=get('.ins-file');
   const canvas=get('.ins-canvas'), photo=get('.ins-photo'), ai=get('.ins-ai');
   const status=get('.ins-status'), keep=get('.ins-keep'), pack=get('.ins-pack'), compose=get('.ins-apply');
+  const dyeTools=get('.ins-dye'), species=get('#ins-flower'), picker=get('.ins-dye input');
+  const manualDyes=new Map();
   const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
   const valid=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c);
   const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
@@ -265,13 +277,14 @@
     ['dome',/圆形|圆润|\b(round|rounded|dome|domed)\b/i]
   ];
   const simpleBrief=text=>{
-    let positive='',negative='';
+    const phrases=[];
+    let negative='';
     for(const part of text.split(/[，,.。；;！!、\n]|(?=改用|改成|换成|只要|但要|而是|\b(?:but|instead use|and add|and use)\b)/i)){
       const i=part.search(/不要|不想要|不需要|不用|不加|不放|不喜欢|别用|别加|别放|避免|拒绝|去掉|删掉|禁止|无需|\b(no|not|without|avoid|exclude|remove|skip|omit|instead of|don['’]t|do not)\b/i);
-      if(i<0)positive+=' '+part;
-      else { positive+=' '+part.slice(0,i); negative+=' '+part.slice(i) }
+      phrases.push(i<0?part:part.slice(0,i));
+      if(i>=0)negative+=' '+part.slice(i);
     }
-    return {positive:positive.trim(),negative:materialNames(negative)};
+    return {positive:phrases.join(' ').trim(),negative:materialNames(negative),phrases};
   };
   function forbidden(item,negative) {
     const name=item.name.replace(/色/g,'');
@@ -344,6 +357,32 @@
       return result.join(' ');
     });
   }
+  // A named flower color overrides the overall palette. Keep the match
+  // adjacent to a botanical name so a black dress, wrap or bow won't tint it.
+  const pigments=[
+    ['#211e24','黑','Black','黑|墨黑|纯黑|漆黑|black|jet black'],
+    ['#b43148','红','Red','红|绯红|red|scarlet|crimson'],
+    ['#ea8872','珊瑚色','Coral','珊瑚|coral|peach'],
+    ['#efb4c7','粉','Pink','粉|粉红|pink|blush'],
+    ['#ffda78','黄','Yellow','黄|金黄|yellow|golden'],
+    ['#f9f2dc','白','White','白|奶油白|white|ivory|cream'],
+    ['#91b8d9','蓝','Blue','蓝|天蓝|blue|sky blue'],
+    ['#9a79bf','紫','Purple','紫|紫罗兰|purple|violet'],
+    ['#91bba0','绿','Green','绿|薄荷绿|green|mint'],
+    ['#e67a38','橙','Orange','橙|橘|orange'],
+    ['#84223b','酒红','Burgundy','酒红|burgundy']
+  ];
+  const colorsByName=new Map(pigments.flatMap(([hex,,,words])=>words.split('|').map(name=>[name,hex])));
+  const colorWords=[...colorsByName.keys()].sort((a,b)=>b.length-a.length).join('|');
+  const beforeColor=new RegExp('(?:^|[^a-z])('+colorWords+')\\s*的?\\s*$','i');
+  const afterColor=new RegExp('^\\s*(?:花瓣?|们)?\\s*(?:染[成为上]?|变成|漆成|涂成)\\s*('+colorWords+')','i');
+  const afterEnglish=new RegExp('^\\s*(?:to |in )?('+colorWords+')\\b(?!\\s+(?:(?:satin|silk) )?(?:ribbon|bow|wrap|paper))','i');
+  function requestedDye(before,after){
+    let color=after.match(afterColor)?.[1];
+    if(!color&&/\b(?:dye|tint|paint|colou?r)\b[^，]{0,24}$/i.test(before))color=after.match(afterEnglish)?.[1];
+    if(!color&&!/(?:黑白|白黑)的?\s*$/.test(before))color=before.match(beforeColor)?.[1];
+    return color&&colorsByName.get(color.toLowerCase());
+  }
   function namedMaterials(text) {
     const clean=word=>word.replace(/色/g,'');
     const catalog=flora3D.items.map(f=>({...f,match:clean(f.name)}))
@@ -352,26 +391,29 @@
     for(let i=0;i<words.length;i++){
       const item=catalog.find(f=>words.startsWith(f.match,i));
       if(!item)continue;
-      const before=words.slice(Math.max(0,i-4),i);
-      if(!/(不要|去掉|删掉|不用|不放|避免)/.test(before))
-        found.push({...item,detail:/垂落|垂下|点缀|穿插|配以/.test(before)});
+      const before=words.slice(Math.max(0,i-32),i), near=before.slice(-4);
+      const after=words.slice(i+item.match.length);
+      const dye=item.kind==='枝叶'||/黑白|白黑/.test(before.slice(-1)+item.match[0])?undefined:requestedDye(before,after);
+      if(!/(不要|去掉|删掉|不用|不放|避免)/.test(near))
+        found.push({...item,dye,detail:/垂落|垂下|点缀|穿插|配以/.test(near)});
       i+=item.match.length-1;
     }
     return found;
   }
   function choices(raw,colors) {
-    const {positive:text,negative}=simpleBrief(raw);
+    const {positive:text,negative,phrases}=simpleBrief(raw);
     const d=directions(text);
     const family=modified?familyFor(colors[0]):
       d.requested||(!reference&&style?.tone)||familyFor(colors[0]);
     const [name,,main,second,third,detail,leaf,wrap,paper]=families[family];
     const flowers=[main,second,third];
-    const explicit=namedMaterials(text);
+    // Don't carry a wrap color across punctuation into the next flower.
+    const explicit=namedMaterials(phrases.join('，'));
     const wanted=explicit.filter(f=>f.kind==='主花'&&!f.detail);
     const event=explicit.find(f=>f.kind==='配花'||f.detail);
     const greenery=explicit.find(f=>f.kind==='枝叶');
     const roses={purple:'mauve-rose',blue:'blue-rose',mint:'mint-rose',cream:'white-rose',pink:'pink-rose'};
-    const focus=wanted[0]?.id==='rose' ? roses[family]||'rose' : wanted[0]?.id||flowers[variation%3];
+    const focus=wanted[0]?.id==='rose'&&!wanted.some(f=>f.id===roses[family]) ? roses[family]||'rose' : wanted[0]?.id||flowers[variation%3];
     const companion=flowers.filter(id=>id!==focus);
     if(variation%2)companion.reverse();
     const alt=familyFor(colors[1]);
@@ -395,7 +437,7 @@
       leaf:greenery?.id||(variation%2?(leaf==='silver-leaf'?'eucalyptus':'silver-leaf'):leaf),
       vase, paper, ribbon, shape:d.shape, mood:d, negative,
       crystals:gems?(/满钻|密集|多[一点些]*水钻|lots of|many|covered in/i.test(text)?2:1):0,
-      fixed:new Set()
+      fixed:new Set(), dyes:new Map()
     };
     if(gems&&![plan.main,plan.secondary,plan.accent].some(id=>id.endsWith('lily'))){
       const gemRole=!wanted.length?'main':wanted.length===1?'secondary':'accent';
@@ -406,6 +448,9 @@
     if(wanted[2])plan.fixed.add('accent');
     if(event)plan.fixed.add('detail');
     if(greenery)plan.fixed.add('leaf');
+    for(const [role,request] of Object.entries({main:wanted[0],secondary:wanted[1],accent:wanted[2],detail:event})){
+      if(request?.dye&&(request.id===plan[role]||role==='main'&&request.id==='rose'))plan.dyes.set(plan[role],request.dye);
+    }
     if(/缎带|丝带|蝴蝶结|\b(ribbon|bow)\b/i.test(text))plan.fixed.add('ribbon');
     if(silhouette.some(([,pattern])=>pattern.test(text)))plan.fixed.add('shape');
     const used=new Set();
@@ -488,10 +533,12 @@
       x+=Math.sin(i*3.8+phase)*9;
       y+=Math.cos(i*1.49+phase)*8;
       const id=plan[role], part=flower(id);
+      const dye=manualDyes.has(id)?manualDyes.get(id):plan.dyes.get(id);
       const size=clamp(r/part.r,.69,1.49);
       const roll=(role==='leaf'?-x*.156:Math.sin(i*1.8+phase)*18);
       return {
         id,uid:'ins-'+variation+'-'+i,seed:1883+i*337+variation*59,
+        ...(dye?{dye}:{}),
         x:Math.round(450+x), y:Math.round(y), z,
         slot:clamp(x/297,-1,1),size,flip:false,
         yaw:Math.round(.158*x+4*Math.sin(i*1.65)),
@@ -512,14 +559,75 @@
     if(frame)return;
     frame=requestAnimationFrame(()=>{frame=0;if(dialog.open)viewer?.display(turn)});
   }
+  function stemName({id,dye}){
+    const bloom=flower(id);
+    if(!bloom)return '';
+    if(!dye)return bloom.name;
+    const pigment=pigments.find(([hex])=>hex===dye);
+    const name=bloom.name.replace(/^(?:翻瓣白|薄荷|藕紫|白色?|奶油|靛蓝|丁香|绯红|红色?|粉色?|紫色?|蓝色?|橙色?|黄色?|绿色?)/,'');
+    const label=(pigment?.[1]||'染色')+name;
+    const english=window.fleuraLocale?.en;
+    if(english&&english(label)===label){
+      const term=english(name)===name?english(bloom.name).replace(/^(?:white|red|mint|mauve|pink|blue|purple|yellow|orange|cream|blush|lilac|indigo) /i,''):english(name);
+      window.fleuraLocale.add({[label]:(pigment?.[2]||'Dyed')+' '+term.toLowerCase()});
+    }
+    return label;
+  }
+  function syncColor(){
+    const stem=design.stems.find(s=>s.id===species.value);
+    if(!stem)return;
+    picker.value=stem.dye||flower(stem.id).color;
+    picker.parentElement.style.setProperty('--dye',picker.value);
+    picker.parentElement.classList.toggle('chosen',!!stem.dye&&!flowerDye.colors.includes(stem.dye));
+    for(const button of dyeTools.querySelectorAll('[data-dye]'))
+      button.setAttribute('aria-pressed',String(button.dataset.dye===stem.dye));
+    get('.ins-dye-reset').disabled=!stem.dye;
+  }
+  function setDye(color){
+    const id=species.value;
+    if(!id||!design||dyeTools.disabled)return;
+    manualDyes.set(id,color);
+    for(const stem of design.stems)if(stem.id===id){
+      if(color)stem.dye=color;
+      else delete stem.dye;
+    }
+    preview();
+  }
+  species.onchange=syncColor;
+  picker.oninput=()=>setDye(picker.value);
+  get('.ins-dye-reset').onclick=()=>setDye(null);
+  for(const color of flowerDye.colors){
+    const swatch=document.createElement('button');
+    swatch.dataset.dye=color;
+    swatch.style.backgroundColor=color;
+    swatch.title=color;
+    swatch.setAttribute('aria-label',color);
+    swatch.onclick=()=>setDye(color);
+    picker.parentElement.before(swatch);
+  }
+  function showDyes(ordered){
+    const options=ordered.filter(s=>flower(s.id)?.kind!=='枝叶');
+    dyeTools.hidden=!options.length;
+    dyeTools.disabled=false;
+    const id=species.value;
+    species.replaceChildren(...options.map(s=>new Option(stemName(s),s.id)));
+    species.value=(options.find(s=>s.id===id)||options.find(s=>s.dye)||options[0])?.id||'';
+    syncColor();
+  }
   function preview() {
     const existing=keep.getAttribute('aria-pressed')==='true';
     const stems=existing?current:design.stems;
     get('.ins-stage h3').textContent=existing?'原花材 · '+design.title:design.title;
     const counts=new Map();
-    for(const s of stems)counts.set(s.id,(counts.get(s.id)||0)+1);
-    const names=[...counts.keys()].sort((a,b)=>counts.get(b)-counts.get(a))
-      .map(id=>flower(id)?.name).filter(Boolean);
+    for(const s of stems){
+      const key=s.id+(s.dye||'');
+      if(!counts.has(key))counts.set(key,{...s,count:0});
+      counts.get(key).count++;
+    }
+    const ordered=[...counts.values()].sort((a,b)=>b.count-a.count);
+    const names=ordered.map(stemName).filter(Boolean);
+    if(existing)dyeTools.disabled=true;
+    else showDyes(ordered);
     get('.ins-recipe').textContent=names.slice(0,5).join(' · ')+(names.length>5?' 等':'')+'　'+stems.length+' 枝';
     const pieces=parts(design.vase,design.ribbon), swatches=get('.ins-wrap div');
     get('.ins-wrap span').textContent=paperName(design.vase)+' · '+(pieces.length-1)+' 层';
@@ -606,7 +714,7 @@
   function schedule(delay=350) {
     clearTimeout(timer);
     cancelAI();
-    pack.disabled=compose.disabled=true;
+    dyeTools.disabled=pack.disabled=compose.disabled=true;
     timer=setTimeout(local,delay);
   }
   async function useAI(){
@@ -698,7 +806,7 @@
     const error=get('.ins-image-error');
     error.hidden=true;reading=true;
     clearTimeout(timer);cancelAI();
-    pack.disabled=compose.disabled=ai.disabled=true;
+    dyeTools.disabled=pack.disabled=compose.disabled=ai.disabled=true;
     status.textContent='正在本机读取画面颜色…';
     let url;
     try {
@@ -755,17 +863,23 @@
   const designBrief=()=>sample??brief.value;
   const showSample=()=>{if(sample!==null)brief.value=window.fleuraLocale?.t(sample)??sample};
   window.addEventListener('fleura-language',showSample);
-  get('.ins-examples').querySelectorAll('button').forEach((button,i)=>{
-    button.onclick=()=>{sample=samples[i];showSample();modified=false;variation=0;local()};
-  });
-  brief.oninput=()=>{sample=null;variation=0;modified=false;schedule()};
-  get('.ins-reset').onclick=()=>{modified=false;variation=0;local()};
-  get('.ins-other').onclick=()=>{variation++;local()};
-  ai.onclick=useAI;
-  keep.onclick=()=>{
-    const enabled=keep.getAttribute('aria-pressed')!=='true';
+  function showOriginal(enabled){
     keep.setAttribute('aria-pressed',String(enabled));
     keep.textContent=enabled?'预览新花材':'预览原花材';
+  }
+  function newBrief(){
+    manualDyes.clear();species.value='';modified=false;variation=0;
+    showOriginal(false);
+  }
+  get('.ins-examples').querySelectorAll('button').forEach((button,i)=>{
+    button.onclick=()=>{sample=samples[i];showSample();newBrief();local()};
+  });
+  brief.oninput=()=>{sample=null;newBrief();schedule()};
+  get('.ins-reset').onclick=()=>{newBrief();local()};
+  get('.ins-other').onclick=()=>{variation++;showOriginal(false);local()};
+  ai.onclick=()=>{showOriginal(false);useAI()};
+  keep.onclick=()=>{
+    showOriginal(keep.getAttribute('aria-pressed')!=='true');
     if(design)preview();
   };
   canvas.onpointerdown=e=>{
@@ -816,8 +930,7 @@
     if(dialog.open)return;
     current=art?.state?.stems||[];
     keep.hidden=pack.hidden=!current.length;
-    keep.setAttribute('aria-pressed','false');keep.textContent='预览原花材';
-    variation=0;modified=false;turn=0;
+    newBrief();turn=0;
     pack.disabled=compose.disabled=true;
     dialog.showModal();
     dialog.scrollTop=0;

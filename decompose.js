@@ -41,8 +41,8 @@
  const dot=()=>items[index];
  const turned=(t,v,size=384)=>crimsonViews.frame(t.head.n,v.yaw||0,v.tilt||0,-(v.rotate||0),size,v.cup,v.dye);
  const dye=el('.uf-dye'),picker=dye.querySelector('input'),resetColor=el('.uf-natural');
- const names=['绯红色','珊瑚橙','蔷薇粉','蜜黄色','象牙白','雾蓝色','紫藤色'];
- fleuraLocale.add({'绯红色':'Scarlet','珊瑚橙':'Coral','蔷薇粉':'Rose pink','蜜黄色':'Honey','象牙白':'Ivory','雾蓝色':'Mist blue','紫藤色':'Wisteria'});
+ const names=['绯红色','珊瑚橙','蔷薇粉','蜜黄色','象牙白','雾蓝色','紫藤色','丝绒黑'];
+ fleuraLocale.add({'绯红色':'Scarlet','珊瑚橙':'Coral','蔷薇粉':'Rose pink','蜜黄色':'Honey','象牙白':'Ivory','雾蓝色':'Mist blue','紫藤色':'Wisteria','丝绒黑':'Velvet black'});
  const swatches=flowerDye.colors.map((hex,i)=>{
    const b=document.createElement('button');
    b.dataset.dye=hex;b.style.setProperty('--petal',hex);

@@ -121,6 +121,36 @@
 .ins-palette input::-webkit-color-swatch { border:1px solid #0000000e; border-radius:2px }
 .ins-palette input::-moz-color-swatch { border:1px solid #0000000e }
 .ins-palette input:hover { transform:translateY(-2px) }
+.ins-dye { min-width:0; border:0; padding:0; margin:0 0 20px }
+.ins-dye .ins-label { white-space:nowrap; gap:9px }
+.ins-dye select {
+  flex:1;
+  min-width:0;
+  padding:5px 8px;
+  color:inherit;
+  background:#fffdf9;
+  border:1px solid var(--ins-line);
+  border-radius:5px;
+  cursor:pointer;
+  text-overflow:ellipsis;
+}
+.ins-dye-reset { font-weight:400; color:var(--ins-wine) }
+.ins-dye-reset:enabled:hover { text-decoration:underline; text-underline-offset:3px }
+.ins-pigments { display:flex; justify-content:space-between; align-items:center; gap:5px; padding:3px }
+.ins-pigments button,.ins-pigments .dye-custom {
+  position:relative;
+  width:min(9%,25px);
+  height:auto;
+  aspect-ratio:1;
+  border-radius:50%;
+  box-shadow:inset 0 0 0 1px #44252921;
+}
+.ins-pigments button::after { content:""; position:absolute; inset:-5px -2px }
+.ins-pigments button:is(:hover,[aria-pressed=true]) { outline:1px solid var(--ins-ink); outline-offset:2px }
+.ins-pigments .dye-custom::before { display:grid; place-items:center }
+.ins-pigments input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.ins-dye:disabled .ins-pigments,.ins-dye:disabled .ins-label { opacity:.45; pointer-events:none }
+.ins-dye:disabled button { opacity:1 }
 .ins-generate { gap:9px; margin-top:auto; flex-wrap:wrap }
 .ins-generate button { flex:1; padding:10px; font-size:var(--label-size); white-space:nowrap; border-radius:30px; color:var(--ins-wine); border:1px solid #7b333757 }
 .ins-other { gap:8px; justify-content:center }
@@ -188,7 +218,7 @@
   #inspiration footer { padding-block:12px }
   .ins-input { padding-block:16px }
   .ins-pick { min-height:70px; padding-block:6px }
-  .ins-drop,.ins-palette { margin-bottom:13px }
+  .ins-drop,.ins-palette,.ins-dye { margin-bottom:13px }
   .ins-examples { margin-bottom:12px }
   #ins-brief { min-height:64px; height:74px }
 }
@@ -223,7 +253,7 @@
   #ins-brief { height:74px; min-height:74px; font-size:var(--text-size); padding:9px 11px }
   .ins-examples { margin:8px 0 11px }
   .ins-examples button { font-size:var(--label-size); padding:7px 10px }
-  .ins-palette { margin-bottom:13px }
+  .ins-palette,.ins-dye { margin-bottom:13px }
   .ins-palette input { height:32px }
 }
 @media(prefers-reduced-motion:reduce){

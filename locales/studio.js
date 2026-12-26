@@ -5,7 +5,7 @@
     '花作成片':'Finished image','编辑花枝 ↗':'Edit stems ↗',
     '花朵染色':'Petal color','自由选色':'Custom color','恢复原色':'Reset color',
     '成片方式':'Finishing style','包成手捧花':'Hand-tied bouquet','保留原造型':'Keep design',
-    '保留所选花材和染色，把花枝收拢，用花纸和缎带包扎。花瓶会换成包装纸，细节可能变化。':'Gather your flowers in paper and ribbon, keeping your chosen colors. Paper replaces any vase. Details may vary.',
+    '保留花枝的高低和朝向，换上花纸与缎带。已有的包装会保留。':'Keep each bloom’s height and angle. A vase is replaced with paper and ribbon. Existing wraps stay in place.',
     '本机包装':'Local wrap','本机包装后的花作':'Locally wrapped bouquet','调整包装':'Edit wrap',
     '本机合成':'Local render',
     '原作 360°':'Original in 360°','花纸与缎带':'Florist paper and ribbon',
@@ -124,7 +124,7 @@
 
   add({
     '关闭包装面板':'Close Finish', '原作':'Original', '生成花作成片':'Finish your arrangement',
-    '保留花器与配色，整理花枝，制作透明底成片。':'Keep your vessel and colors, and arrange the stems for a transparent image.',
+    '按当前视角成片，保留花器、花枝位置和配色。':'Print this view with the same vase, stem positions and colors.',
     '图片在当前浏览器中处理，可下载为透明 PNG。':'Your image stays in this browser. Download it as a transparent PNG.',
     '开始包装':'Wrap bouquet','生成成片':'Create image','包装中':'Finishing…',
     '包装后的花作':'Finished arrangement', '生成图像':'Finished image',
