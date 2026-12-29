@@ -1,7 +1,0 @@
-.DS_Store
-.env*
-.secrets/
-*.key
-*.pem
-*.log
-node_modules/
