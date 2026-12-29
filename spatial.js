@@ -48,7 +48,7 @@
       key.castShadow=true;
       key.target.position.set(0,390,0);
       scene.add(key.target);
-      key.shadow.mapSize.set(1536,1536);
+      key.shadow.mapSize.set(2048,2048);
       Object.assign(key.shadow.camera,{left:-505,right:505,top:545,bottom:-500,near:800,far:2220});
       key.shadow.normalBias=1.4;key.shadow.bias=-.00052;key.shadow.radius=2.4;
     }
@@ -300,7 +300,7 @@
         frameCamera(camera,rotation,elevation);camera.zoom=1;
       }
       camera.updateProjectionMatrix();
-      const n=pixels||Math.round(clamp(canvas.clientWidth*Math.min(2,devicePixelRatio),800,1620));
+      const n=pixels||Math.round(clamp(canvas.clientWidth*clamp(devicePixelRatio,1.5,2.5),960,2048));
       if(canvas.width!==n||canvas.height!==n)renderer.setSize(n,n,false);
       const front=solo?wrap(closeAngle)===0&&Math.abs(closeTilt)<=18:wrap(rotation)===0&&elevation<=18;
       const usePhoto=!!(!printing&&!red&&stage&&window.paintPhotoStage&&photo&&front&&!orbitMode&&!document.getElementById('wrap-editor').open);

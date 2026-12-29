@@ -13,13 +13,16 @@
   const read=(name,fallback)=>{try{return JSON.parse(localStorage.getItem(key+name))??fallback}catch{return fallback}};
   const persist=(name,value)=>{try{localStorage.setItem(key+name,JSON.stringify(value));return true}catch{return false}};
   let records=read('works',[]);
-  const pins=read('featured',[]);
+  const homeLimit=5;
+  const initial=read('featured',[]);
+  const pins=Array.isArray(initial)?initial:[];
+  const coverIds=()=>window.fleuraCovers.map(w=>w.id);
   records.forEach((w,i)=>{w.id??='work-'+w.date+'-'+i});
   // Match the exact arrangement, not its display title. Older AI images have
   // a finishId but no finishMethod. Local renders remain independent works.
   const isAI=w=>!!w?.data?.finishId&&w.data.finishMethod!=='local'&&!w.data.changes;
   function sourceData(data){
-    const {finishId,finishMethod,finishMap,editPlate,...source}=data;
+    const {finishId,finishMethod,finishMap,finishLight,editPlate,...source}=data;
     return {...source,...editPlate};
   }
   function sourceKey(data){
@@ -139,7 +142,7 @@
     return {id:'draft',data:updated,thumb:result.thumb};
   }
   const byId=id=>saved.find(w=>w.id===id);
-  const isStarred=id=>pins.includes(id);
+  const isStarred=id=>pins.includes(homeId(id));
   let active='botanical',paper=papers[0],filter='全部',art,noticeTimer,drag,ignoreNext=false;
   let handlers,viewer,tags={},provenance;
   document.body.classList.toggle('flat-mode',!can3D);
@@ -540,13 +543,47 @@
     return canvas;
   }
   const starIcon='<svg><use href="#star"/></svg>';
+  const homeStudies=inspiration.homeStudies();
+  const homeChoices=[...window.fleuraCovers,...homeStudies];
+  // Album copies of the unchanged plate and the original cover occupy one slot.
+  function homeId(id){
+    const work=byId(id),data=work?.data;
+    const study=homeStudies.find(w=>w.thumb===work?.thumb);
+    if(study)return study.id;
+    return data?.plate&&!data.changes&&!data.finishId&&examples.some(e=>e.id===data.plate)?data.plate:id;
+  }
+  const findHome=id=>byId(id)||examples.find(w=>w.id===id)||homeStudies.find(w=>w.id===id);
+  function homeIds(ids){
+    const seen=new Set();
+    for(const id of ids){
+      const key=homeId(id);
+      if(findHome(key))seen.add(key);
+      if(seen.size===homeLimit)break;
+    }
+    return seen.size?[...seen]:coverIds();
+  }
+  // Resolve legacy pins after both the album and built-in works are available.
+  pins.splice(0,pins.length,...homeIds(pins));
+  function setHome(ids){
+    if(ids.length>homeLimit)return false;
+    const next=homeIds(ids);
+    if(!persist('featured',next)){message('浏览器空间不足，首页展示未更改');return false}
+    pins.splice(0,pins.length,...next);
+    if($('album').open)populateAlbum();
+    window.dispatchEvent(new Event('fleura-home-change'));
+    return true;
+  }
   function pin(id){
+    id=homeId(id);
+    if(!findHome(id))return false;
     const i=pins.indexOf(id);
+    if(i<0&&pins.length===homeLimit){window.homeEditor.open(id);return false}
+    if(i>=0&&pins.length===1){window.homeEditor.open();return false}
     const next=pins.slice();
     if(i===-1)next.unshift(id);else next.splice(i,1);
-    if(!persist('featured',next)){message('浏览器空间不足，首页展示未更改');return}
-    pins.splice(0,pins.length,...next);
+    if(!setHome(next))return false;
     message(i===-1?'已加入首页精选':'已从首页移除，仍可在原处查看');
+    return true;
   }
   async function draft(){
     if(!art?.state.stems.length){message('先插一枝花吧');return}
@@ -613,7 +650,7 @@
     if(!persist('works',next)){message('浏览器存储异常，删除未完成');return}
     for(const work of records)if(drop.has(work.id)&&work.data.finishId)postcard.forget(work.data.finishId);
     records=next;
-    const kept=pins.filter(id=>!drop.has(id));
+    const kept=homeIds(pins.filter(id=>!drop.has(id)));
     persist('featured',kept);
     pins.splice(0,pins.length,...kept);
     refreshWorks();
@@ -624,7 +661,7 @@
   function populateAlbum(){
     const grid=$('works');grid.replaceChildren();
     $('album').querySelector('[data-album=preview]').disabled=!saved.length;
-    $('album').querySelector('[data-album=home]').disabled=!pins.length;
+    $('home-count').textContent=pins.length+' / '+homeLimit;
     $('album').querySelector('[data-album=examples]').hidden=!examples.length;
     for(const w of saved){
       const card=document.createElement('article');card.dataset.key=w.id;
@@ -668,7 +705,8 @@
     if(action==='delete-selected'){removePicked();return}
     const w=byId(b.closest('[data-key]')?.dataset.key);
     if(!action)return;
-    if(action==='pin'){pin(w.id);populateAlbum();return}
+    if(action==='pin'){pin(w.id);return}
+    if(action==='manage'){window.homeEditor.open();return}
     if(action==='postcard'){postcard.open(w);return}
     $('album').close();
     if(action==='new'||action==='edit')handlers.edit(w);
@@ -765,7 +803,8 @@
     },
     can3D,message,examples,homeLetters,isStarred,displayName,isCustomTitle,picture,lookup,pin,saveWork:save,
     rememberFinish,previewList,isAI,sourceData,
-    get featured(){return pins.map(id=>byId(id)??examples.find(w=>w.id===id)).filter(Boolean)},
+    homeLimit,homeId,homeChoices,findHome,setHome,
+    get featured(){return pins.map(findHome).filter(Boolean)},
     get saved(){return [...saved]},
     open(work){
       let data=isAI(work)?sourceData(work.data):work?.data;
@@ -818,7 +857,7 @@
       if(!art?.state.stems.length)return message('先插一枝花吧');
       try{
         await art.ready;
-        const source=image(1024),data=packageData();
+        const source=image(1536),data=packageData();
         const view=art.printView||'photo';
         if(!art.spatial)data.elevation=0;
         data.finishMap={...art.landmarks?.(),view};

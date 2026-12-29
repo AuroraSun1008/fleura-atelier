@@ -367,14 +367,25 @@
 
   // Relight the actual 3D surface only while printing. The dye and spray
   // shaders still set the pigment. Closed buds and gems have no blade UVs.
-  function printLight(scene){
+  // Light ratios and colours are separate from the flowers' permanent dyes.
+  // The last two triples set the bounce and the narrow translucent edge
+  // in the print, including on plates without a depth buffer.
+  const lighting={
+    cinder:   {key:[1.21,0xfff4df],rim:[1.65,0xfff2e6],fill:[.62,0xfffaf5],bounce:[0,0,0],edge:[.56,.44,.36]},
+    nocturne: {key:[1.03,0xe6eeff],rim:[1.86,0xfff3dc],fill:[.79,0xe5eaff],bounce:[-13,0,19],edge:[.50,.51,.67]},
+    solstice: {key:[.97,0xfff2df],rim:[2.32,0xffdf9a],fill:[.81,0xfffdec],bounce:[17,10,-8],edge:[.79,.64,.32]},
+    cherie:   {key:[.87,0xffedea],rim:[1.2,0xffebec],fill:[1.06,0xffeff3],bounce:[20,2,9],edge:[.47,.39,.43]}
+  };
+  const lightFor=id=>Object.hasOwn(lighting,id)?lighting[id]:lighting.cinder;
+  function printLight(scene,id){
+    const profile=lightFor(id);
     const lights=new Map(),materials=new Map(),originals=new Map();
     scene.traverse(obj=>{
       if(obj.isHemisphereLight||obj.isDirectionalLight){
-        lights.set(obj,obj.intensity);
-        // Keep the key's direction and shadow map. Lower the flat fill and
-        // let more light filter in from behind the bouquet.
-        obj.intensity*=obj.isHemisphereLight ? .62 : obj.castShadow ? 1.21 : 1.65;
+        lights.set(obj,[obj.intensity,obj.color.clone()]);
+        const [power,tint]=obj.isHemisphereLight?profile.fill:obj.castShadow?profile.key:profile.rim;
+        obj.intensity*=power;
+        obj.color.setHex(tint);
       }
       if(!obj.isMesh||!obj.geometry.attributes.petalUV||!obj.material.isMeshStandardMaterial)return;
       const base=obj.material;
@@ -414,7 +425,10 @@
     });
     return ()=>{
       for(const [obj,base] of originals)obj.material=base;
-      for(const [obj,intensity] of lights)obj.intensity=intensity;
+      for(const [obj,[intensity,color]] of lights){
+        obj.intensity=intensity;
+        obj.color.copy(color);
+      }
       for(const material of materials.values())material.dispose();
     };
   }
@@ -422,7 +436,8 @@
   // A small, alpha-weighted light map gives both photos and 3D prints a
   // soft reflected light inside the silhouette. Do not paint any new alpha,
   // even between fine stems or over the ground shadow.
-  function print(ctx,size){
+  function print(ctx,size,id){
+    const {bounce,edge}=lightFor(id);
     const sheet=ctx.getImageData(0,0,size,size),ink=sheet.data;
     const small=surface(Math.ceil(size/16)),soft=surface(size);
     const down=small.getContext('2d'),up=soft.getContext('2d',{willReadFrequently:true});
@@ -452,9 +467,12 @@
       // Taper positive exposure toward white, keeping satin highlights.
       const headroom=1-Math.max(r,g,b)/255;
       const exposure=1+(gain>0?gain*Math.min(1,headroom*4):gain);
-      ink[i]=r*exposure+scatter*(255-r)*.56+texture;
-      ink[i+1]=g*exposure+scatter*(250-g)*.44+texture;
-      ink[i+2]=b*exposure+scatter*(242-b)*.36+texture;
+      // Restrict the bounce to midtones. Ink blacks and white petal
+      // highlights should stay neutral, even under the cooler light.
+      const mid=lum/255,reflected=mid*(1-mid)*3.6*(.58+.42*(1-y/size));
+      ink[i]=r*exposure+scatter*(255-r)*edge[0]+bounce[0]*reflected+texture;
+      ink[i+1]=g*exposure+scatter*(250-g)*edge[1]+bounce[1]*reflected+texture;
+      ink[i+2]=b*exposure+scatter*(242-b)*edge[2]+bounce[2]*reflected+texture;
     }
     ctx.putImageData(sheet,0,0);
   }
@@ -486,7 +504,7 @@
         printModel=readerView.printModel;
       }catch{readerView=null}
     }
-    if(model&&printModel)printModel(canvas,convert?state:null,printLight);
+    if(model&&printModel)printModel(canvas,convert?state:null,scene=>printLight(scene,data.finishLight));
     else{
       // The front-view photo layer already handles yaw, tilt, depth sorting,
       // individual stalk sockets and transparency, including on non-WebGL devices.
@@ -499,7 +517,7 @@
     out.finishMap={fromPhoto:true,models:structuredClone(data.stems),
       blooms:points.map(p=>[p.f.id,p.x,p.y,p.r,p.label,p.f.sprite]),
       wrap:convert?[['花纸',500,578,145],['缎带',500,710,110]]:data.finishMap.wrap||[]};
-    print(canvas.getContext('2d'),canvas.width);
+    print(canvas.getContext('2d'),canvas.width,data.finishLight);
     return canvas.toDataURL('image/png');
   }
 
@@ -516,7 +534,7 @@
     if(sourceCanvas&&data.finishMap?.fromPhoto&&!convert){
       ctx.drawImage(sourceCanvas,0,0,size,size);
       out.finishMap=structuredClone(data.finishMap);
-      print(ctx,size);
+      print(ctx,size,data.finishLight);
       return canvas.toDataURL('image/png');
     }
     // Legacy postcards have projected cutouts only. Keep their original layout.
@@ -562,7 +580,7 @@
       Promise.all([load('heads/eucalyptus'),load('specimens/ruscus'),load('specimens/smilax'),load('heads/olive')]).then(i=>materials.greens=i)
     ]);
     const wrap=render(ctx,frame,points,materials,styling);
-    print(ctx,size);
+    print(ctx,size,data.finishLight);
     if(convert)out.vase=frame.vase;
     out.finishMap={fromPhoto:true,models:structuredClone(data.stems),wrap,
       blooms:points.map(p=>[p.f.id,p.x,p.y,p.r,p.label,p.sprite])};

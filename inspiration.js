@@ -764,9 +764,8 @@
     [studies[2].brief]:'White ranunculus and tulips in a pale blue veil, with two sprays of lily of the valley.',
     [studies[2].note]:'Group the whites and leave a little light between the bells.'
   });
-  function studyDesign(study){
+  function studyDesign(study,palette,variation,dyes){
     const {title,vase,paper,rows,roles,colors}=study;
-    if(!modified)palette=(reference||colors).slice();
     const ribbon=palette[2],layers={};
     for(const part of parts(vase,ribbon)){
       const tinted=palette[3]!==colors[3]&&part.id!=='trim'&&part.id!=='bow';
@@ -776,7 +775,7 @@
     const stems=rows.map(([id,x,y,z,size,roll,yaw,tilt=12],i)=>{
       const dx=side*(x-450);
       const channel=[0,1,4][roles.indexOf(id)];
-      const dye=manualDyes.has(id)?manualDyes.get(id):palette[channel]!==colors[channel]?palette[channel]:null;
+      const dye=dyes.has(id)?dyes.get(id):palette[channel]!==colors[channel]?palette[channel]:null;
       const offset=variation?Math.round(Math.sin(i*1.7+variation)*14):0;
       return {id,x:450+dx,y:y+offset,z,size,roll:side*roll,yaw:side*yaw,tilt,
         slot:clamp(dx/297,-1,1),seed:i*15+3+variation,uid:'study-'+i,...(dye?{dye}:{})};
@@ -793,7 +792,8 @@
       button.setAttribute('aria-pressed',String(samples[i]===(study?.brief||sample)));
     if(study){
       match=style=null;
-      design=studyDesign(study);
+      if(!modified)palette=(reference||study.colors).slice();
+      design=studyDesign(study,palette,variation,manualDyes);
       get('.ins-method').textContent='花艺习作';
       get('.ins-reason').hidden=true;
       status.textContent=study.note;
@@ -1054,5 +1054,14 @@
     checkModel();
     local();
   }
-  window.inspiration={open};
+  // Optional finished studies for the home picker. The editable counterpart
+  // must always be the original design, independent of the open inspiration form.
+  function homeStudies(){
+    return ['silver-moon','scarlet-thread'].map((id,i)=>{
+      const study=studies[i];
+      const data={...studyDesign(study,study.colors,0,new Map()),photo:false,titleSource:'inspiration'};
+      return {id,example:true,data,thumb:'assets/renders/'+id+'.webp'};
+    });
+  }
+  window.inspiration={open,homeStudies};
 })();

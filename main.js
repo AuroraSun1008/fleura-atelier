@@ -93,10 +93,8 @@
     $('ticks').classList.toggle('many',count>finale);
     body.dataset.deck=mode;
   }
-  const editable=w=>typeof w==='string'?studio.examples.find(e=>e.id===w)||w:w;
   function prepareHome(){
-    const entries=studio.featured.map(editable).filter(Boolean);
-    deck=entries.length?entries:[...covers];
+    deck=studio.featured;
     position=0;mode='home';steps();
   }
   function present(){
@@ -121,9 +119,8 @@
     return w;
   }
   function togglePin(){
-    if(custom()&&!keep())return;
+    if(custom()?.id==='draft'&&!keep())return;
     studio.pin(currentKey());
-    if(mode==='home'&&!studio.isStarred(currentKey()))home();else bookmarks();
   }
   let index=0,screen='loading',intro=null,now=0,last=0,animation=null,shakeTime=-20;
   let film=null,letterStart=-5,ending=-10,cut=false,boardRect,rafId;
@@ -289,16 +286,8 @@
     wind.clear();
     wake();
   }
-  function firstLetter(){
-    stopReel();
-    animation=intro=null;
-    wind.clear();
-    mode='home';
-    deck=[...covers];
-    position=0;
-    steps();
-    present();
-  }
+  // The film is a fixed four-shot introduction. All exits go to the user's shelf.
+  function firstLetter(){home()}
   function arrive(transition){
     if(transition.to===finale){deck=null;position=0}
     else if(transition.slot!=null)position=transition.slot;
@@ -541,6 +530,7 @@
         else navigate(themeFor(w),i<position?-1:1,false,i);
       };
     }
+    $('manage-catalog').hidden=inBook||mode!=='home';
     $('catalog-filter').hidden=!inBook;
     if(inBook)$('catalog-filter').onclick=()=>categories.edit(filters,q=>{
       $('catalog').close();grid(q);
@@ -613,15 +603,21 @@
     }
   };
   $('unfold').addEventListener('close',()=>{last=0;wake()});
-  $('album').addEventListener('close',()=>{
-    last=0;
+  function syncHome(){
     if(mode==='home'&&screen==='letter'){
-      const pinned=studio.featured.map(w=>w.id||w);
-      const expected=pinned.length?pinned:covers.map(w=>w.id);
-      if(deck?.map(w=>w.id||w).join()!==expected.join())home();
+      const active=studio.featured;
+      if(deck?.length!==active.length||active.some((w,i)=>deck[i]!==w))home();
     }
     bookmarks();wake();
+  }
+  window.addEventListener('fleura-home-change',syncHome);
+  window.addEventListener('fleura-show-home',()=>{
+    for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+    history.replaceState(history.state,'',location.pathname+location.search);
+    home();
   });
+  $('album').addEventListener('close',()=>{last=0;syncHome()});
+  $('manage-catalog').onclick=()=>window.homeEditor.open();
   let ignoreClick=0;
   document.addEventListener('click',ev=>{
     if(!loaded||ev.detail&&performance.now()<ignoreClick)return;
@@ -773,6 +769,12 @@
       if(screen==='loading'||film)firstLetter();
       atelier();
       return true;
+    }
+    const studies=studio.homeChoices.slice(covers.length);
+    const study=studies.findIndex(w=>location.hash==='#'+w.id);
+    if(study>=0){
+      for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+      viewWorks(studies,study);return true;
     }
     const letter=/^#letter-(\d+)$/.exec(location.hash);
     const slot=letter?Number(letter[1])-1:-1;

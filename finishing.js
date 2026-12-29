@@ -23,6 +23,7 @@
           <button data-mode="wrap">包成手捧花</button>
           <button data-mode="keep">保留原造型</button>
         </div>
+        ${coverFinish.create()}
         <p class="finish-notice">图片在当前浏览器中处理，可下载为透明 PNG。</p>
         <div class="finish-controls">
           <button class="finish-primary" id="finish-local">开始包装</button>
@@ -40,6 +41,7 @@
     </div>
     <footer id="finish-actions" hidden>
       <p>收藏后，写一张花束明信片。</p>
+      <button id="finish-home"><svg aria-hidden="true"><use href="#star"/></svg><span>收藏并设为首页</span></button>
       <div class="finish-controls">
         <button id="finish-back">调整包装</button>
         <a id="finish-download" download><svg><use href="#download"/></svg>下载花束 PNG</a>
@@ -53,6 +55,7 @@
   const close = el('close');
   const result = el('result'), download = el('download'), save = el('save'), view = el('view');
   let current, lastPhoto;
+  const light=coverFinish.install();
 
   // Keep the full-size PNG in this browser, separate from the small album thumbnail.
   function imageStore(id, image, recipe) {
@@ -129,13 +132,14 @@
       return;
     }
     current = {data: structuredClone(work.data), source, canvas, printModel: work.printModel, preview, apply};
+    light.select(work);
     setMode('wrap');
     el('original').src = source;
     const [day,dusk] = cardPaper.papers[cardPaper.themeFor(work.data.paper)];
     el('original').style.background = 'radial-gradient(ellipse at 50% 40%,' + day + ',' + dusk + ')';
     el('name').toggleAttribute('data-no-i18n', studio.isCustomTitle(work.data));
     el('name').textContent = studio.displayName(work.data);
-    save.disabled = view.disabled = false;
+    el('home').disabled = save.disabled = view.disabled = false;
     save.textContent = '收藏成片';
     phase('options');
     dialog.showModal();
@@ -144,6 +148,7 @@
     if (!current || dialog.dataset.phase !== 'options') return;
     const job = current;
     el('progress').textContent = '正在本机组合花材和包装…';
+    job.data.finishLight=light.key;
     phase('pending');
     close.focus();
     const error = '本机包装失败，请检查花材图片是否载入。';
@@ -214,11 +219,11 @@
     if (job !== current) return;
     job.stored = true;
   }
-  async function useResult(preview) {
+  async function useResult(preview, feature=false) {
     const job = current;
     if (!job?.work || job.writing) return;
     job.writing = true;
-    save.disabled = view.disabled = true;
+    el('home').disabled = save.disabled = view.disabled = true;
     try {
       if (!preview || lastPhoto?.id !== job.work.data.finishId) await storeResult(job, result.src);
       if (job !== current) return;
@@ -231,7 +236,8 @@
         job.work = saved;
         job.saved = true;
         save.textContent = '打开明信片';
-        postcard.open(saved, {image: result.src, recipe: job.recipe});
+        if(feature)homeEditor.open(saved.id);
+        else postcard.open(saved, {image: result.src, recipe: job.recipe});
       }
     } catch {
       if (current === job) el('message').textContent = '本机无法保存成片，请先下载 PNG，再检查浏览器的存储空间和权限。';
@@ -239,10 +245,11 @@
       job.writing = false;
       if (job === current) {
         view.disabled = false;
-        save.disabled = false;
+        el('home').disabled = save.disabled = false;
       }
     }
   }
+  el('home').onclick=()=>current?.saved?homeEditor.open(current.work.id):useResult(false,true);
   save.onclick = () => current?.saved ? postcard.open(current.work) : useResult(false);
   view.onclick = () => useResult(true);
   close.onclick = () => dialog.close();

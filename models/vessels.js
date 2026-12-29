@@ -35,8 +35,9 @@
   ];
 
   // Keep the folds, strips, and cut stems in one indexed mesh per material.
-  function batch(group, name, material = {}) {
+  function batch(group, name, material = {}, sheet = false) {
     const xyz = [], uv = [], rgb = [], indices = [];
+    const margins = sheet ? [] : null;
     function patch(n, m, point, color = '#ffffff') {
       const tint = new T.Color(color);
       const start = xyz.length / 3;
@@ -45,6 +46,8 @@
           const [x, y, z, light = 1, u = i / n, v = j / m] = point(i / n, j / m, i, j);
           xyz.push(x, y, z);
           uv.push(u, v);
+          // Independent of the UV scale used for printed motifs.
+          if (margins) margins.push(i / n, j / m);
           rgb.push(tint.r * light, tint.g * light, tint.b * light);
           if (i && j) {
             const k = start + j * (n + 1) + i;
@@ -59,6 +62,7 @@
       geometry.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
       geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       geometry.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+      if (margins) geometry.setAttribute('sheetUV', new T.Float32BufferAttribute(margins, 2));
       geometry.setIndex(indices);
       geometry.computeVertexNormals();
       const mat = new T.MeshStandardMaterial({
@@ -645,10 +649,13 @@
     const map = grain(id);
     const body = batch(group, id === 'brass' ? 'Brushed brass' : 'Glazed clay', {
       map, bumpMap: map, bumpScale: id === 'bowl' || id === 'amphora' ? .9 : .12,
-      roughness: { moon: .55, bowl: .88, celadon: .33, jade: .32, goblet: .38, plum: .43, pearl: .2, brass: .39 }[id] ?? .34,
+      roughness: { moon: .39, bowl: .88, celadon: .3, jade: .32, goblet: .38, plum: .39, pearl: .2, brass: .39 }[id] ?? .34,
       metalness: id === 'brass' ? .37 : 0,
     });
-    body.patch(({ moon: 224, goblet: 168 })[id] || 120, rows.length - 1, (u, v, i, j) => {
+    // Sample each groove at an exact multiple to avoid rippling
+    // highlights across repeated flutes as the vessel rotates.
+    const sides = ({ moon: 280, goblet: 192, amphora: 175 })[id] || 120;
+    body.patch(sides, rows.length - 1, (u, v, i, j) => {
       const { x: radius, y, z: light } = rows[j];
       const a = TAU * (u - .5);
       if (shopGlaze || id === 'jade' || id === 'plum') {
@@ -666,11 +673,19 @@
       const rib = id === 'moon' ? pow(.5 + .5 * cos(a * 40), 2.4) : 0;
       const fade = Math.max(0, Math.min(1, (y - 10) / 33, (210 - y) / 28, (radius - 50) / 18));
       const wobble = id === 'bowl' ? .69 * sin(5 * a + .03 * y) + .38 * sin(11 * a - .05 * y) : 0;
-      const r = Math.max(0, radius - 1.3 * rib * fade + wobble * Math.min(1, radius / 100));
+      const r = Math.max(0, radius - 1.7 * rib * fade + wobble * Math.min(1, radius / 100));
       return [r * sin(a), y + wobble * y / 180, r * cos(a),
         light * (1 - .135 * rib * fade) * (id === 'moon' ? 1 - .26 * (y / 230) ** 2 : 1), u * 4, v * 2];
     }, id === 'plum' ? '#ffffff' : color);
-    body.finish();
+    // UVs split at the back seam. The glaze needs continuous normals there.
+    const normals = body.finish().geometry.attributes.normal;
+    const seam = new T.Vector3(), other = new T.Vector3();
+    for (let row = 0; row < rows.length; row++) {
+      const a = row * (sides + 1), b = a + sides;
+      seam.fromBufferAttribute(normals,a).add(other.fromBufferAttribute(normals,b)).normalize();
+      normals.setXYZ(a,seam.x,seam.y,seam.z);
+      normals.setXYZ(b,seam.x,seam.y,seam.z);
+    }
     if (id === 'amphora' || id === 'rose-urn') {
       const points = id === 'amphora'
         ? [[74,140],[98,180],[103,217],[87,245],[59,235]]
@@ -795,6 +810,27 @@
     return joint;
   }
   const deformations = new WeakMap();
+  // Soft transmission through the free edges of a sheet. Fade the
+  // fibre pattern before its spacing falls below one screen pixel.
+  function paperLight(shader) {
+    shader.vertexShader = 'attribute vec2 sheetUV; varying vec2 foldUV;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n foldUV=sheetUV;');
+    shader.fragmentShader = 'varying vec2 foldUV;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>', `
+        float margin=min(min(foldUV.x,1.-foldUV.x),min(foldUV.y,1.-foldUV.y));
+        float hem=1.-smoothstep(.001,.006+fwidth(margin),margin);
+        float lining=exp2(-25.*margin);
+        float grazing=pow(1.-max(normal.z,0.),2.);
+        float phase=foldUV.x*214.+sin(4.*foldUV.y+11.*foldUV.x);
+        float thread=sin(phase)*(1.-smoothstep(.9,3.,fwidth(phase)));
+        float translucency=.038+.077*lining+.14*hem+.068*grazing;
+        outgoingLight*=.95+.024*thread;
+        outgoingLight+=sqrt(max(diffuseColor.rgb,vec3(0.)))*translucency;
+        vec3 high=max(outgoingLight-.73,vec3(0.));
+        outgoingLight-=high*high/(high+.27);
+        #include <opaque_fragment>`);
+  }
+
   function wrapping(group, { id }) {
     const [count, overlap, flare, point, hem, , edge] = folds[id];
     const surface = {
@@ -808,26 +844,30 @@
     if (mist || tulle) Object.assign(surface, {
       transparent: true, opacity: mist ? .6 : .56, depthWrite: false, roughness: mist ? .34 : .72,
     });
+    const outer = { ...surface, onBeforeCompile: paperLight };
     if (inks[id]) {
-      surface.onBeforeCompile = shader => {
+      outer.onBeforeCompile = shader => {
+        paperLight(shader);
         shader.uniforms.printInk = { value: new T.Color(inks[id]) };
         shader.fragmentShader = 'uniform vec3 printInk;\n' + shader.fragmentShader.replace(
           '#include <map_fragment>',
           'diffuseColor.rgb = mix(diffuseColor.rgb, printInk, texture2D(map, vMapUv).r);'
         );
       };
-      if (id === 'celestial') Object.assign(surface, { metalnessMap: surface.map, metalness: .32, roughness: .5 });
+      if (id === 'celestial') Object.assign(outer, { metalnessMap: surface.map, metalness: .32, roughness: .5 });
     }
     const knife = id === 'plisse', pleated = id === 'sage' || knife;
     const round = ['blush', 'lilac', 'picnic', 'ballet', 'lace', 'sunset', 'plisse'].includes(id);
     const smooth = smoothPaper(id);
     const repeat = { denim: 119, lace: 123, picnic: 155, celestial: 166 }[id];
-    const n = knife || tulle || lace || id === 'picnic' ? 64 : pleated || snow ? 52 : 32;
+    const n = knife || tulle || lace || id === 'picnic' ? 64 : pleated || snow ? 52 : 40;
 
     function sheet(k, inner) {
       const joint = pivot(group, (inner ? 'lining-' : 'paper-') + (k + 1));
-      const tissue = snow || tulle || mist ? { transparent: true, opacity: .71, depthWrite: false } : {};
-      const layer = inner ? batch(joint, 'Tissue', tissue) : batch(joint, 'Folded paper', surface);
+      const tissue = { onBeforeCompile: paperLight };
+      if (snow || tulle || mist || id === 'blush')
+        Object.assign(tissue, { transparent: true, opacity: mist ? .49 : .62, depthWrite: false });
+      const layer = batch(joint, inner ? 'Tissue' : 'Folded paper', inner ? tissue : outer, true);
       const panels = inner ? count + 2 : count;
       const center = direction(id, k, inner);
       const half = PI * (inner ? 1.25 : overlap) / panels;
@@ -837,7 +877,7 @@
         const s = 2 * u - 1;
         const angle = center + s * half;
         const corner = abs(s - bias);
-        const peak = round ? 1 - corner * corner : 1 - corner;
+        const peak = round ? 1 - corner * corner : 1 - Math.hypot(corner, smooth ? .032 : .067);
         const front = pow(Math.max(0, cos(angle)), 3);
         const depth = 1 - cos(angle);
         const scallop = lace || (inner && id === 'picnic') ? 13 * abs(sin(8 * PI * u))
@@ -848,7 +888,9 @@
           + (id === 'periwinkle' && !inner ? 18 : 0)
           + (snow ? 76 + (inner ? 27 + 11 * sin(29*u+k) : 0) : 0);
         const bottom = tie - hem * (.78 + .12 * sin(13 * k) + .13 * s + .27 * peak);
-        const y = tie + ((side > 0 ? top : bottom) - tie) * v - border;
+        const ripple = mist || tulle || id === 'blush' ? 10 : smooth ? 2 : 4;
+        const y = tie + ((side > 0 ? top : bottom) - tie) * v - border
+          + ripple * sin(7*u+1.46*k) * v**4;
         const h = abs(y - tie);
         const fold = snow && inner ? 1.65 * sin(38*u + k + v) + .49 * cos(67*u + k)
           : knife ? 1 - 2 * abs(2 * ((u * 8) % 1) - 1)
@@ -863,14 +905,17 @@
         // Roll the folds away from the other layer to keep the liner inside.
         let warp = gather * (3 * crease * (1 - v) + v * (pleat + 11 * s + 7 * sin(k * 8.7)));
         if (side > 0) {
-          warp += 8 * pow(v, 3) * (1 + .61 * sin(k * 4 + 3 * s));
+          // Lift the leading edge clear of the next sheet. A slight
+          // outward turn catches light along the free hem.
+          warp += (inner ? 6 : 14) * Math.max(0,s)**2 * Math.sqrt(v) * gather;
+          warp += pow(v, 4) * (9 + 5 * sin(k * 4 + 3 * s) + ripple*cos(9*u+k));
           if (inner && warp > 0) warp /= 1 + warp / (1.5 + .059 * h);
           if (!inner && warp < 0) warp /= 1 - warp / (1.5 + .098 * h);
         }
         const radius = (inner ? 15.5 : 20) + (h - 16 * gather) * width + warp;
         const r = radius + (tulle ? 23 * v ** 4 * (side > 0 ? 1 : .55) : 0);
-        const shade = (.42 + .58 * gather) * (1 + .09 * fold + .125 * crease * (1 - v)
-          - .24 * Math.max(0, -s)) * (inner ? .64 + .12 * v : .98 + .04 * cos(12 * k))
+        const shade = (.28 + .72 * gather * (.86 + .14 * v)) * (1 + .09 * fold + .125 * crease * (1 - v)
+          - .24 * Math.max(0, -s)) * (inner ? .47 + .35 * v : .98 + .04 * cos(12 * k))
           * (side < 0 ? .65 + .18 * v : 1);
         const text = id === 'journal';
         // An oblique crease crosses the sheet, following its different heights.
@@ -1024,55 +1069,91 @@
     deformations.set(trim.finish(), { ribbon: true });
   }
 
+  // The edge of a silk strip runs along its U axis. Use its local tangent
+  // and the view normal for a brushed highlight that turns with the bow.
+  function satinFinish(shader) {
+    shader.vertexShader = 'varying vec2 weave;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n weave=uv;');
+    shader.fragmentShader = 'varying vec2 weave;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>', `
+        vec3 dye=sqrt(max(diffuseColor.rgb,vec3(0.)));
+        float selvedge=min(weave.y,1.-weave.y);
+        float aa=max(.004,fwidth(selvedge));
+        float piping=1.-smoothstep(.016,.038+aa,selvedge);
+        float warp=weave.y*139.+.85*sin(weave.x*24.);
+        float threads=sin(warp)*(1.-smoothstep(1.,3.,fwidth(warp)));
+        float fold=dot(normal,normalize(vec3(-.48,.61,1.)));
+        float silk=.22*pow(max(0.,fold),12.)+.14*pow(max(0.,fold),64.);
+        float glint=pow(1.-max(0.,normal.z),3.);
+        float line=1.-smoothstep(0.,.009+aa*.5,abs(selvedge-.052));
+        outgoingLight*=.92+.055*threads-.12*piping-.22*line*max(0.,1.-aa*21.);
+        outgoingLight+=(dye+.075)*(silk+.14*glint+.34*piping);
+        #include <opaque_fragment>`);
+  }
+
   function bow(group, id) {
-    const color = '#ffffff';
-    const satin = batch(group, 'Satin', { roughness: .41, metalness: .09 });
-    const light = id === 'kraft' || id === 'journal' || id === 'mist' || id === 'picnic';
-    const broad = id === 'blush' || id === 'lilac' || id === 'ballet' || id === 'sunset';
-    satin.patch(64, 8, (u,v) => {
+    const satin = batch(group, 'Satin', { roughness: .49, metalness: .06, onBeforeCompile: satinFinish });
+    const light = ['kraft','journal','mist','picnic'].includes(id);
+    const broad = ['blush','lilac','ballet','sunset'].includes(id);
+    const scale = light ? .6 : broad ? 1.16 : 1;
+    satin.patch(48, 6, (u,v) => {
       const a = TAU * u, r = 25.8 + 4.2 * abs(v - .5) + .7 * sin(v * 14 + a);
-      return [r * sin(a), tie + (v - .5) * 21 + 2 * sin(3 * a), r * cos(a), .85 + .15 * sin(v * PI)];
-    }, color);
-    function strip(points, loop, side) {
-      const path = new T.CatmullRomCurve3(points.map(([x,y,z]) => new T.Vector3(
-        side * x * (light ? .8 : broad ? 1.14 : 1), tie + y * (broad ? 1.12 : light ? .85 : 1), z)));
-      const rows = path.getPoints(48);
-      const widths = rows.map((p,i) => {
-        const t = i / 48;
-        const tangent = path.getTangent(t);
-        const angle = loop ? .91 * sin(TAU * t) + .41 * side - .11 : 1.08 * sin(7 * t + side * .9);
-        const across = new T.Vector3(-tangent.y, tangent.x, 0).normalize()
-          .applyAxisAngle(tangent, angle);
-        const half = (loop ? 7.3 + 6.9 * sin(t * PI) : 12.2);
-        return across.multiplyScalar(half * (light ? .58 : broad ? 1.16 : 1));
+      return [r * sin(a), tie + (v - .5) * 21 + 2 * sin(3 * a), r * cos(a), .65 + .19 * sin(v * PI)];
+    });
+    // Sweep a flat band through the turn at the end of each loop. The
+    // direction across it is lofted separately, so the strip stays open
+    // even when its tangent points at the camera.
+    function strip(sections, loop, side) {
+      const steps = loop ? 56 : 40;
+      const sweep = axis => new T.CatmullRomCurve3(sections.map(p =>
+        new T.Vector3(...p.slice(axis, axis+3)))).getPoints(steps);
+      const centers = sweep(0), widths = sweep(3);
+      satin.patch(steps, 14, (t, v, i) => {
+        const w = widths[i], c = centers[i], s = 2*v - 1;
+        const dist = loop ? sin(t*PI) : t;
+        const width = s * scale;
+        const crease = (1 - dist) ** 2 * (1.8*sin(7*s+t*4) + .75*sin(12*s-t*3));
+        const ridge = (loop ? 3 : 1.9) * (1-s*s) + 1.7*cos(4*s + t*8) + crease;
+        const tuck = loop ? sin(PI*t)*s*s*3.1 : 0;
+        const x = side*(c.x*(light ? .82 : broad ? 1.1 : 1) + width*w.x - tuck);
+        const ripple = loop ? sin(PI*t)*sin(2*s+t*6+side)*2.1 : sin(PI*t)*sin(12*t+side)*1.5;
+        const y = c.y*(broad ? 1.08 : light ? .91 : 1) + width*w.y + ripple;
+        const z = c.z + width*w.z + ridge*scale - 9*Math.max(0,1-c.x/20);
+        const nick = loop ? 0 : t ** 13 * (1-abs(s)) * 13*scale;
+        const shade = (.35+.65*Math.min(1,dist*3)) * (loop ? .58+.42*T.MathUtils.smoothstep(t,.36,.52) : 1);
+        return [x, tie+y+nick, z, shade*(.95+.033*ridge)];
       });
-      satin.patch(48, 10, (t,v,i) => {
-        const s = v * 2 - 1;
-        const p = rows[i].clone().addScaledVector(widths[i], s);
-        p.z -= s * s * 1.6 + .9 * sin(5 * s + 12 * t);
-        if (!loop) p.y += t ** 10 * (1 - abs(s)) * 12;
-        const shine = .78 + .21 * cos(PI * s) + .28 * sin(t * 16 + side);
-        return [p.x,p.y,p.z,abs(s) >= .96 ? 1.22 : shine];
-      }, color);
     }
-    strip([[0,0,33],[37,20,42],[85,28,53],[79,0,67],[39,-4,61],[0,0,42]], true, 1);
-    strip([[0,0,34],[38,28,43],[69,40,57],[80,25,74],[54,4,70],[0,-2,42]], true, -1);
-    // Rest the tails outside the flared hem even on the unscaled wrapping.
-    // Keep their roots buried in the same knot as the loops.
+    // x,y,z of the fold centre, followed by its half-width vector.
+    strip([[1,1,31,-1,8,2],[33,16,30,-6,12,7],[71,21,34,-5,18,6],
+      [90,20,47,-4,21,1],[90,17,62,-3,22,-3],[78,11,73,-4,20,-6],
+      [52,4,72,-3,15,-9],[24,1,58,-2,10,-3],[3,1,39,0,7,1]], true, 1);
+    strip([[2,1,30,-2,8,2],[32,19,33,-7,13,4],[65,31,37,-8,19,2],
+      [82,32,45,-8,20,3],[86,29,62,-8,21,1],[72,23,73,-8,20,-3],
+      [47,10,68,-6,14,-6],[23,3,54,-3,10,-3],[2,0,38,-2,7,1]], true, -1);
     if (id === 'mist') {
-      strip([[2,0,33],[33,-25,55],[76,-104,84],[63,-164,98],[89,-206,83]], false, 1);
-      strip([[2,0,33],[45,-28,59],[80,-89,86],[68,-144,91],[87,-185,75]], false, -1);
+      strip([[1,0,32,7,4,3],[36,-28,56,12,9,3],[73,-97,105,8,3,14],
+        [67,-134,128,14,-3,6],[70,-171,131,15,3,-3],[98,-189,123,9,10,-9]], false, 1);
+      strip([[3,1,32,7,3,1],[47,-33,56,10,9,-6],[79,-86,102,12,1,-10],
+        [66,-121,127,8,-3,13],[59,-154,136,15,1,5],[79,-177,119,14,8,6]], false, -1);
     } else {
-      strip([[2,0,33],[33,-25,55],[80,-59,71],[97,-95,82],[116,-131,62]], false, 1);
-      strip([[2,0,33],[34,-22,51],[72,-65,78],[99,-108,83],[115,-151,51]], false, -1);
+      strip([[2,0,33,6,3,1],[33,-25,55,12,8,-3],[74,-57,81,13,10,-4],
+        [91,-83,91,8,3,13],[95,-112,84,13,3,9],[114,-143,65,15,9,-4]], false, 1);
+      strip([[3,0,33,5,4,-1],[36,-25,55,9,9,7],[72,-61,83,13,9,0],
+        [82,-90,89,11,2,-12],[90,-123,78,16,6,-3],[112,-153,62,16,9,5]], false, -1);
     }
-    satin.patch(32, 12, (u,v) => {
-      const a = PI * (v - .5);
-      const r = cos(a) ** .45;
-      return [r * 14 * sin(TAU * u), tie + 12 * sin(a), 38 + 15 * r * cos(TAU * u),
-        .82 + .14 * sin(12 * PI * u)];
-    }, color);
-    deformations.set(satin.finish(), { ribbon: true });
+    // A twisted, folded band wraps both roots. Keep the forward face
+    // behind the separate pearl strings and clasps at z=54.
+    satin.patch(40, 15, (u,v) => {
+      const a = TAU*u, s = sin(PI*(v-.5));
+      const cap = Math.min(1,9*Math.min(v,1-v));
+      const r = cap*(13.85+1.2*s*s+.76*sin(3*a+s*2)+.65*sin(6*s+a));
+      const x = r*sin(a);
+      return [x-1.9*s, tie+12*s+.12*x+sin(a), 38+r*cos(a), .91+.08*cos(5*s+.35*x)];
+    });
+    const ribbon = satin.finish();
+    ribbon.castShadow = true;
+    deformations.set(ribbon, { ribbon: true });
   }
 
   // Integrate a circular bend through a finite crease width. Past the crease

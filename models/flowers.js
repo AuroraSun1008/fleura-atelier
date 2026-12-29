@@ -176,7 +176,12 @@
           this.indices.push(a,b,a+stride, b,b+stride,a+stride);
         }
       }
-      if(dyeable)this.pigmentRanges.push([offset,this.vertices.length/3,rows,cols,blade]);
+      if(dyeable){
+        // Consecutive tufts share one dye mask range. Only blades need individual UVs.
+        const last=this.pigmentRanges[this.pigmentRanges.length-1];
+        if(!blade&&last&&!last[4]&&last[1]===offset)last[1]=this.vertices.length/3;
+        else this.pigmentRanges.push([offset,this.vertices.length/3,rows,cols,blade]);
+      }
     }
     ball(center, rx, ry, rz, lower, upper=lower, n=8, axis=null, dyeable=false) {
       const a = color(lower), b = color(upper);
@@ -229,7 +234,11 @@
           }
         }
         g.setAttribute('dyeMask',new T.BufferAttribute(mask,1));
-        g.setAttribute('petalUV',new T.BufferAttribute(uv,2,true));
+        // THREE already declares uv. Alias the same buffer so the editor
+        // shader can also be wrapped by the print shader without redeclaration.
+        const surface=new T.BufferAttribute(uv,2,true);
+        g.setAttribute('petalUV',surface);
+        g.setAttribute('uv',surface);
       }
       g.setIndex(this.indices);
       if (size!==1) g.scale(size,size,size);
@@ -246,7 +255,7 @@
     const piece=m.startPiece();
     const {len=1, width=.3, root=.06, base=-.1, height=.4, arch=0,
       power=.65, taper=.25, curl=.09, fold=.05, round=.12, wrap=0, twist=0,
-      waves=.012, teeth=0, grooves=4, notch=0, edge=0, rows=10, cols=10,
+      waves=.012, teeth=0, grooves=4, notch=0, edge=0, rows=10, cols=10, lip=0,
       tint, rim=tint, bottom, vein=0, veinColor=bottom, flecks=0, stroke=0, fan=0} = o;
     const low=color(bottom), mid=color(tint), high=color(rim), stripe=color(veinColor);
     const phase=m.rand(0,TAU), intensity=m.rand(.88,1.07);
@@ -262,10 +271,13 @@
         - round*k*k*span*span*t/width + (teeth*frill-notch*(1-k)**4)*tip;
       const side = u*span + slant*t*t;
       const a = wrap*side;
-      const radial = r - (wrap ? (1-cos(a))/wrap : 0);
+      // A turned margin bends back over itself at the edge. Vary it
+      // along a single blade, retaining the same seed in every opening pose.
+      const turn=lip ? lip*(.69+.31*sin(phase+u*3+t*7))*(k**5*t*t+.69*tip) : 0;
+      const radial = r - (wrap ? (1-cos(a))/wrap : 0)+turn;
       const lateral = wrap ? sin(a)/wrap : side;
       const h = base + central*height*t + stroke*sin(PI*t)
-        + fold*u*u*span + twist*u*span*t
+        + fold*u*u*span + twist*u*span*t - turn*.58
         + waves*(.25*ridges*t + frill*t*t + .42*sin(13*t+phase+u*4)*k*t);
       return v(C*radial-S*lateral,S*radial+C*lateral,h);
     }
@@ -315,7 +327,7 @@
 
   function poppy(m,id){
     const papery={fan: .56,bottom:0x610c23,tint:0xf33518,rim:0xff7643,waves: .047,teeth: .019,notch: .026,
-      cols:24,rows:14,grooves:8,power: .48,width: .705,fold: .18,twist: .09,round: .32};
+      cols:36,rows:18,grooves:8,lip:.031,power: .48,width: .705,fold: .18,twist: .09,round: .32};
     if(id==='orange-poppy') Object.assign(papery,{bottom:0xb73904,tint:0xff6904,rim:0xffad33});
     if(id==='yellow-poppy') Object.assign(papery,{bottom:0xd59518,tint:0xffde58,rim:0xfff4b7});
     wheel(m,4,.45,{...papery,len:1.02,height: .36,curl: .005,stroke:-.08});
@@ -347,7 +359,7 @@
     layers.forEach((count,i)=>{
       const t=i/layers.length, k=1-t;
       const turned=flat||i<opening;
-      const reach=k**.9;
+      const reach=k**1.1;
       const width=(.175+.82*k)*.524*(id==='mint-rose' ? .91 : 1);
       const shape=turned ? {
         // A lifted fold close to the base and a low rim form the rolled lip.
@@ -357,21 +369,23 @@
         fold:flat ? .026 : -.36, wrap:.76, fan:.26
       } : {
         len:reach*1.039, curl:reach*(.23+.18*t), arch:reach*.257,
-        height:.559+.226*t, stroke:.061-.036*t, twist:.48, fold:-.31,
-        wrap:1.69/(.24+.76*k), fan:.33
+        height:.394+.423*t, stroke:.061-.036*t, twist:.365, fold:-.32,
+        wrap:1.52/(.24+.76*k), fan:.378
       };
       wheel(m,count,phase+i*golden,{
         bottom,tint,rim, ...shape,
-        width:width*(turned?1.08:1), root:.018+.09*k, base:-.213+.264*t,
-        power:.49, round:.34, taper:.28, edge:.077, rows:15, cols:16,
-        notch:i<2 ? .018:0, waves:(id==='garden-rose' ? .052:id==='mauve-rose' ? .032:.019)*(.37+.63*k)
+        width:width*(turned?1.16:1.185), root:.018+.09*k, base:-.213+.264*t,
+        power:.47, round:.39, taper:.24, edge:.085, lip:.073*k,
+        rows:i<3?18:14, cols:i<3?20:16,
+        notch:i<2 ? .025:0, waves:(id==='garden-rose' ? .052:id==='mauve-rose' ? .032:.036)*(.37+.63*k)
       },.037);
     });
-    m.grid(55,7,(t,u)=>{
-      const a=TAU*t*2.7, d=(.166-.147*t)*(.51+.48*u)+.014*u*u;
-      const z=flat ? .021+.153*u : .11+u*(.5+.18*t+.023*sin(3*a));
-      const c=lerp(color(bottom),color(tint),u*u);
-      m.vertex(polar(a,d,z),c.lerp(color(rim),u**9*.32));
+    const throat=color(bottom), body=color(tint), edge=color(rim);
+    m.grid(89,8,(t,u)=>{
+      const a=phase+TAU*t*3.23, d=(.169-.152*t)*(.51+.48*u)+.012*u*u+.006*sin(2*a+1.7*u);
+      const z=flat ? .021+.153*u : .09+u*(.592+.064*t+.023*sin(2.3*a)+.008*sin(4.7*a));
+      const c=lerp(throat,body,u**4);
+      m.vertex(polar(a,d,z),c.lerp(edge,u**9*.32));
     });
   }
 
@@ -390,6 +404,7 @@
       chrysanthemum:[0xba4b09,0xf49819,0xffeb8e, [27,26,25,23,21,18,16,12,9],.012,.083,.24]
     };
     const [bottom,tint,rim,loops,waves,w,curl]=petals[id];
+    if(id.endsWith('ranunculus'))return ranunculus(m,loops,bottom,tint,rim);
     const peony=id.endsWith('peony'), frill=id.endsWith('carnation');
     const pointed=id.endsWith('dahlia'), narrow=id==='chrysanthemum', angular=pointed||narrow;
     const phase=m.rand(0,TAU);
@@ -413,7 +428,7 @@
         power:pointed?1.03:narrow ? .56:frill ? .39: .51,
         round:pointed ? .19:frill ? .081: .225,
         taper:pointed?-.17:frill ? .36:peony ? .24: .32, notch:peony ? .012:0,
-        cols:frill?22:angular?6:peony?18:14, rows:angular?10:14, edge:frill ? .28: .085
+        lip:peony?.035*k:0, cols:frill?22:angular?6:peony&&i<4?24:18, rows:angular?10:14, edge:frill ? .28: .085
       },frill ? .074:angular ? .023:peony ? .089: .046);
     });
     if (peony || frill) {
@@ -548,7 +563,7 @@
       {bottom:0x92a246,tint:0xf25450,rim:0xffc498};
     if(purple) Object.assign(colors,{tint:0x983386,rim:0xe7a5ce});
     const shell={...colors,len: .58,root: .082,base:-.91,height:1.67,curl: .27,arch: .22,width: .498,
-      rows:18,cols:16,power: .445,wrap:1.75,fold: .06,round: .09,twist: .13,waves: .016,edge: .33};
+      rows:26,cols:24,power: .445,wrap:1.75,fold: .06,round: .09,twist: .13,waves: .016,edge: .33};
     stamens(m,6,.153,-.74,.85,0xf8db74,0x524948,.018);
     m.ball(v(0,0,-.437),.123,.126,.489,0x8e923e,0xffde61,12);
     wheel(m,3,.78,{...shell,len:white ? .764 : .69,curl: .205,arch: .242,taper: .16});
@@ -1286,42 +1301,99 @@
     m.endPiece(piece,rows,cols);
   }
 
+  // A ranunculus closes in a shallow spiral. Each whorl cradles the next,
+  // exposing a narrow wavy lip, progressively steeper towards the centre.
+  function ranunculus(m,loops,bottom,tint,rim){
+    const shadow=color(bottom),body=color(tint),edge=color(rim);
+    const phase=m.rand(0,TAU);
+    m.bud(v(0,0,.27),.114,.114,.31,bottom,tint,12);
+    loops.forEach((n,i)=>{
+      const h=i/loops.length, reach=1-.94*h;
+      for(let j=0;j<n;j++){
+        const a=phase+i*golden+TAU*(j+m.rand(-.04,.04))/n;
+        const r=reach*m.rand(.978,1.029), half=PI/n*m.rand(1.22,1.65);
+        const level=.161+.536*(1-(1-h)**3.6)-.09*h**3+m.rand(-.03,.03);
+        const tinting=m.rand(.81,1.07), crease=m.rand(0,TAU);
+        sheet(m,i<5?14:11,i<5?18:14,(row,s)=>{
+          const t=(1-cos(PI*row))*.5, u=s*2-1;
+          const w=.012+.988*sin(t*PI*.66)**.72;
+          const theta=a+u*half*w+.17*t;
+          const cap=t**4, rib=sin(u*10+crease+t*.88);
+          const scallop=sin(u*17+crease)*.004+rib*.008;
+          const radius=.072*(1-t)+r*(sin(t*(1.585+.91*h))+
+            (scallop*1.6+u*.074-.057*u*u)*cap+.015*rib*t);
+          const z=mix(-.214+.19*h,level,t)-.044*reach*sin(t*PI)
+            +(.049+.109*reach)*(-u*u+.29*u)*t+scallop*cap;
+          const c=lerp(shadow,body,.12+.86*ease(t));
+          c.lerp(edge,.05*t**3+.155*t**17+.047*u*u);
+          m.vertex(polar(theta,radius,z),c,tinting*(.48+.54*t+.053*rib));
+        });
+      }
+    });
+    for(let i=0;i<17;i++){
+      const d=.124-.0054*i;
+      petal(m,phase+i*golden,{width:d*.56,len:d,root:.013,base:.504,
+        height:m.rand(.115,.173),bottom,tint,rim,twist:.44,arch:.034,
+        fold:-.29,waves:.008,cols:7,rows:6});
+    }
+  }
+
   function kingProtea(m){
-    const scales={bottom:0xa77c4b,tint:0xe34b76,rim:0xffb5bc,base:-.456,root:.113,
-      power:.92,taper:-.32,curl:.02,arch:.083,stroke:-.163,vein:.29,veinColor:0xfed8b1,
-      edge:.37,fold:.43,waves:.021,rows:11,cols:8};
-    wheel(m,13,.45,{...scales,len:.97,width:.26,height:.47,tint:0xcd3557});
-    wheel(m,15,.18,{...scales,len:.883,width:.24,height:.802});
-    wheel(m,16,.38,{...scales,len:.773,width:.21,height:1.016,tint:0xfd7395});
-    wheel(m,18,.23,{...scales,len:.624,width:.154,height:1.088,tint:0xff9ba5});
-    // A domed central brush of tightly packed, silver-tipped florets.
+    // Broad overlapping bracts curve up from the base of the flower head.
+    // The inner rings fold inward and show a narrow, pale margin.
+    const scales={bottom:0x743344,tint:0xd53d65,rim:0xffc7ae,base:-.456,root:.113,
+      power:.72,taper:-.206,curl:.071,arch:.112,stroke:-.148,vein:.28,veinColor:0xfba380,
+      edge:.39,fold:.43,waves:.012,rows:14,cols:12,twist:.132,lip:.024};
+    wheel(m,13,.45,{...scales,len:1.044,width:.293,height:.464,tint:0xc73b59});
+    wheel(m,15,.18,{...scales,len:.925,width:.259,height:.753});
+    wheel(m,16,.38,{...scales,len:.804,width:.222,height:.951,tint:0xf86f89});
+    wheel(m,18,.23,{...scales,len:.678,width:.163,height:1.02,tint:0xff929c});
+    // Tapered, silky florets lean towards the centre of the brush. Shape
+    // each one with three rings and a narrow tip.
     m.bud(v(0,0,.05),.509,.509,.431,0x9e4b55,0xf2c8a8,18);
-    for(let i=0;i<213;i++){
-      const k=sqrt((i+.5)/213), a=i*golden, z=.04+.43*sqrt(1-k*k);
-      const tip=polar(a,.502*k,z+m.rand(.065,.105));
-      m.bud(tip,.034,.034,.124,k>.82?0xd69743:0xf1cbab,k>.5?0xfff3e2:0xf48ba6,5,polar(a,.24*k,1));
+    const count=491;
+    for(let i=0;i<count;i++){
+      const k=sqrt((i+.5)/count), a=i*golden, z=.393*sqrt(1-k*k);
+      const length=m.rand(.233,.32), base=polar(a,.53*k,z-.043);
+      const axis=polar(a+.28,-.071*k,length);
+      const root=color(k>.82?0xb96246:0x672634);
+      const mid=color(k>.61?0xf4cca1:0xd6788a), tip=color(0xfff5e0);
+      m.grid(3,4,(t,u)=>{
+        const theta=TAU*u+a, width=t===0?.021:t<.6?.028:t<1?.011:.002;
+        const p=polar(theta,width).add(base).addScaledVector(axis,t).add(polar(a-.4,.028*sin(t*PI)));
+        const c=t<.5?lerp(root,mid,t*2):lerp(mid,tip,(t-.5)*1.65);
+        m.vertex(p,c);
+      },true,true);
     }
   }
 
   function anthurium(m){
-    // The two lobes and the twisted tail are a single continuous spathe.
-    const red=color(0xb0061e), coral=color(0xff6766), wine=color(0x770718);
-    sheet(m,34,56,(t,s)=>{
-      const u=s*2-1,k=abs(u);
-      const x=.94*sin(u*PI*.5)*pow(1-t**2.5,1.91)+.141*t**6;
-      const y=mix(.184+.678*pow(sin(k*PI/1.21),.57),-1.024,t);
-      const rib=(.5+.5*cos(15*Math.atan2(y-.04,abs(x))+3.2*k))**4;
-      const z=-.109+.273*k*k*(1-t)+.14*sin(PI*t)-.193*t**5
-        +(.047*rib-.012)*k*(1-t)+.093*u*(1-t)-.047*(1-k)**15+.022*k**5*sin(t*21);
-      const c=lerp(wine,red,.4+.62*sin(t*PI));
-      c.lerp(coral,.56*k**5+.38*t**7+.59*(1-k)**14+.139*rib);
-      m.vertex(v(x,y,z),c,.97+.054*rib);
+    // Each fan of veins sweeps out from the spadix. A continuous sheet
+    // runs from its base to a pair of offset, waxy lobes.
+    const red=color(0xac041b), coral=color(0xe95a6e), wine=color(0x390111);
+    const curve=new T.CubicBezierCurve3(v(0,-.975),v(.22,-.59),v(.99,-.32),v(.9,.42));
+    const lobe=new T.CubicBezierCurve3(v(.9,.42),v(.8,1.138),v(.124,1.178),v(0,.248));
+    sheet(m,26,112,(t,s)=>{
+      t=.002+.998*t;
+      const u=s*2-1,k=abs(u),sign=u<0?-1:1;
+      const j=k+.22*sin(PI*k)*(1-t**1.7);
+      const edge=j<.55?curve.getPoint(j/.55):lobe.getPoint((j-.55)/.45);
+      const x=sign*t*edge.x*(1+.077*u)+.141*t**5*(1-k)**5;
+      const y=mix(.068,edge.y,t)+.062*u*t;
+      const rib=(.5+.5*cos(14*PI*k))**3;
+      const z=-.106+.164*sin(PI*t)+.133*k*t-.104*t**5+
+        (.066-.061*rib)*sin(t*PI*.96)+.126*u*t+.042*sin(17*k)*t**4
+        +.008*sin(t*62+sin(k*39)*1.4)*t+.008*t*sin(k*91+9*t);
+      const c=lerp(wine,red,.1+.9*ease(t*1.6));
+      c.lerp(coral,.18*t**9+.153*rib);
+      m.vertex(v(x,y,z),c,.89+.09*sin(k*47+t*6));
     });
-    const axis=v(.205,.61,.55), base=v(0,.042,-.148);
+    const axis=v(.298,.61,.53), base=v(0,.068,-.117);
     m.local(base,axis,1,0,()=>{
       m.ball(v(0,0,.439),.079,.079,.481,0xb38127,0xffedbd,15);
       for(let i=0;i<216;i++){
-        const t=(i+.5)/216, p=polar(i*golden,.074*(1-.51*t**6),.88*t);
+        const t=(i+.5)/216, z=.092+.821*t;
+        const p=polar(i*golden,.078*sqrt(1-((z-.439)/.481)**2),z);
         m.ball(p,.015,.015,.024,t<.3?0xcf8933:0xf4ce79,t<.3?0xf9dc92:0xfff6ce,4);
       }
     });
@@ -1547,16 +1619,47 @@
       const end=top.clone().add(v(.079*sign,-.807-.08*i+.156*sin(i*3.9),.149));
       m.tube(root,lerp(root,top,.65).add(v(0,.173)),top,.018,.012,0x802439,0xad173c);
       const rope=m.tube(top,lerp(top,end,.5).add(v(.196*sign,-.067,-.061)),end,.019,.007,0x991436,0x861235,13,5);
-      for(let j=0;j<29;j++){
-        const t=j/28, p=rope.getPoint(t), width=.094*(1-.63*t**3)*m.rand(.66,1.38);
+      // Each tassel has a sinuous continuous core under tiny tapered bracts.
+      // The bracts overlap down the length of the spike like soft nap. Use
+      // two triangles each, so the dense fringe stays in the same mesh.
+      const shade=color(0x650c28), wine=color(0xa71a40), blush=color(0xd34c69);
+      const ring=t=>{
+        const p=rope.getPoint(t);
         p.x+=sin(t*13+i*9)*.022;
-        for(let k=0;k<5;k++){
-          const a=j*golden+k*TAU/5+m.rand(-.37,.37), n=v(cos(a),m.rand(-.78,.084),sin(a));
-          const q=p.clone().addScaledVector(n,width*.596);
-          m.bud(q,width*.464,width*.42,width*.729,0x660e2c,m.rand()>.51?0xad153e:0xd9495d,5,n);
+        const axis=rope.getTangent(t);
+        const east=v().crossVectors(front,axis).normalize();
+        const north=v().crossVectors(axis,east);
+        const w=.101*(1-.56*t**3)*(.54+.46*ease(t*14))*(1-.57*ease(12*t-11))
+          *(1+.128*sin(t*26+i)+.086*cos(t*57+i*3.7));
+        return {p,axis,east,north,w};
+      };
+      const direction=({east,north},a)=>east.clone().multiplyScalar(cos(a)).addScaledVector(north,sin(a));
+      let section;
+      m.grid(41,11,(t,u)=>{
+        if(!u)section=ring(t);
+        const {p,w}=section;
+        const radius=w*(.95+.08*sin(u*TAU*5+23*t)+.073*cos(61*t+21*u));
+        m.vertex(p.clone().addScaledVector(direction(section,u*TAU),radius),lerp(shade,wine,.55+.34*cos(31*t+TAU*u)));
+      },true,true);
+      for(let j=0;j<80;j++){
+        const t=j/79, frame=ring(t), {p,axis,w}=frame;
+        for(let k=0;k<26;k++){
+          const a=j*golden+TAU*(k+m.rand(-.4,.4))/26;
+          const radial=direction(frame,a), across=direction(frame,a+PI/2);
+          const base=p.clone().addScaledVector(radial,.794*w).addScaledVector(axis,m.rand(-.014,.014));
+          const length=w*m.rand(.21,.466), spread=w*m.rand(.048,.105);
+          const lean=w*m.rand(.106,.482), curl=w*m.rand(-.14,.14);
+          const tip=lerp(wine,blush,m.rand(.07,.89));
+          m.grid(1,1,(row,u)=>{
+            const s=(u*2-1)*(1-.61*row);
+            const pos=base.clone().addScaledVector(axis,lean*row)
+              .addScaledVector(radial,length*row)
+              .addScaledVector(across,curl*row+s*spread);
+            m.vertex(pos,lerp(shade,tip,.31+.69*row));
+          },false,true,false);
         }
       }
-      m.local(end,v(0,-.79,.58),.061,i,()=>{
+      m.local(end,v(0,-.79,.58),.037,i,()=>{
         wheel(m,5,.41,{bottom:0x6d0a27,tint:0xab1539,rim:0xe75b64,width:.41,
           height:.839,rows:5,cols:4,fold:.18});
       });
@@ -1681,10 +1784,40 @@
   const material = new T.MeshStandardMaterial({
     vertexColors:true, side:T.DoubleSide, roughness: .81, metalness:0
   });
+  // Pigment is darker near the throat and transmits light at the thin margin.
+  // Work in blade space so the grain follows the fold and stays on the petal
+  // as it turns. Suppress detail smaller than a pixel on distant flowers.
+  const silk=material.clone();
+  silk.roughness=.66;
+  silk.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 bloomUV;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n bloomUV=uv;');
+    shader.fragmentShader='varying vec2 bloomUV;\n'+
+      shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float u=bloomUV.x-.5, t=bloomUV.y;
+        float emergence=smoothstep(.01,.22,t);
+        float margin=min(.5-abs(u),1.-t);
+        float lip=exp2(-max(0.,margin)*31.)*emergence;
+        float vein=u*253.+4.*sin(14.*u+t*4.)+2.6*sin(25.*u+3.*t)+2.8*sin(73.*u-5.*t);
+        float fiber=(sin(vein)+.55*sin(vein*1.84))*(1.-smoothstep(.55,3.1,fwidth(vein)));
+        float facing=abs(normal.z);
+        float velvet=(.5+.5*sin(5.*vein+3.*sin(31.*t)))*(1.-smoothstep(.2,.8,fwidth(vein)));
+        float rimLight=.28+.72*max(0.,dot(normal.xy,vec2(-.58,.815)));
+        vec3 petal=sqrt(max(diffuseColor.rgb,vec3(0.)));
+        outgoingLight*=1.+emergence*(-.502+.382*t+.043*fiber+.052*velvet);
+        outgoingLight+=petal*vec3(1.,.83,.78)*rimLight*(.23*lip+.096*(1.-facing)*t);
+        vec3 hot=max(outgoingLight-.74,vec3(0.));
+        outgoingLight-=emergence*hot*hot/(hot+.26);
+        #include <opaque_fragment>`);
+  };
+  const gloss=silk.clone();
+  gloss.roughness=.282;
+  gloss.onBeforeCompile=silk.onBeforeCompile;
   const cache=new Map();
   const stemRows=14, stemSides=8;
   function present(id,g,shared) {
-    const group=new T.Group(), mesh=new T.Mesh(g,material);
+    const surface=shared&&g.attributes.petalUV?(id==='anthurium'?gloss:silk):material;
+    const group=new T.Group(), mesh=new T.Mesh(g,surface);
     mesh.name=group.name=id+(shared?'-bloom':'-stem');
     mesh.castShadow=mesh.receiveShadow=true;
     mesh.userData.floraStem=!shared;
@@ -1870,7 +2003,7 @@
   function dispose() {
     cache.forEach(g=>g.dispose());
     cache.clear();
-    material.dispose();
+    material.dispose();silk.dispose();gloss.dispose();
   }
   window.flora3D={items,bloom,petal:detachedPetal,stem,socket,dye,release,dispose};
 })();

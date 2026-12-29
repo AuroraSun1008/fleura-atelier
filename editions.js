@@ -84,6 +84,7 @@
  }
  function photo(w){
    if(!w)return '';
+   if(w.thumb==='assets/renders/silver-moon.webp'||w.thumb==='assets/renders/scarlet-thread.webp')return w.thumb;
    if(w.example)return paths(w.id);
    if(w.thumb?.startsWith('assets/editions/'))return marks[w.data.plate]?.url||'';
    if(w.data?.finishId||w.data?.changes||w.data?.photo&&w.data?.angle===0&&w.data?.elevation<=18)return w.thumb;

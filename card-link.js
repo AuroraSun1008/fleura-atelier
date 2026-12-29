@@ -40,11 +40,13 @@
       p.yaw||0,p.tilt||0,p.roll||0,p.fold||0,p.scale||100,Number(!!p.hidden)]);
     const packed=['scene',data.finishMap.view,mode,data.vase,data.ribbon||null,data.vaseDye||null,
       data.angle||0,data.elevation||0,rows,layers];
+    if(data.finishLight&&data.finishLight!=='cinder')packed.push(data.finishLight);
     unpackScene(packed);
     return packed;
   }
   function unpackScene(packed){
-    const [,view,mode,vase,ribbon,glaze,angle,elevation,rows,pieces]=list(packed,10);
+    const [,view,mode,vase,ribbon,glaze,angle,elevation,rows,pieces,finishLight='cinder']=list(packed,packed.length===11?11:10);
+    check(['cinder','nocturne','solstice','cherie'].includes(finishLight));
     check(view==='photo'||view==='model');
     check(mode==='keep'||mode==='wrap');
     check(builtIn(vessels3D.items,vase));
@@ -69,7 +71,7 @@
         slot:slot===null?undefined:number(slot,-5,5),flip:!!integer(flip,0,1),
         opening:integer(opening,0,3),crystals:integer(crystals,0,2)};
     });
-    return {mode,data:{vase,stems,layers,ribbon:color(ribbon),vaseDye:color(glaze),finishMap:{view},
+    return {mode,data:{vase,stems,layers,ribbon:color(ribbon),vaseDye:color(glaze),finishMap:{view},finishLight,
       angle:number(angle,0,360),elevation:number(elevation,0,72)}};
   }
   function recipe(data,mode='wrap'){
@@ -78,7 +80,7 @@
       // finished image in that case, just as for a custom cutout.
       if(data.stems.some(s=>s.art))return null;
       if(data.finishMap?.view)return sceneRecipe(data,mode);
-      if(data.finishMap?.fromPhoto)return null;
+      if(data.finishMap?.fromPhoto||data.finishLight&&data.finishLight!=='cinder')return null;
       const bow=data.layers?.bow||{};
       const rows=localWrap.project(data).map(({f,x,y,z,rawSize,sprite})=>[
         f.id,centi(x),centi(y),centi(z),centi(rawSize),centi(f.roll||0),
