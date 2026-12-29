@@ -764,10 +764,11 @@
   $('study-info').hidden=true;
   function openCollection(){
     $('spring-shop').close();
-    if(location.hash==='#atelier'){
+    if(location.hash==='#atelier'||location.hash==='#inspiration'){
       for(const d of document.querySelectorAll('dialog[open]'))d.close();
       if(screen==='loading'||film)firstLetter();
       atelier();
+      if(location.hash==='#inspiration')studio.inspire();
       return true;
     }
     const studies=studio.homeChoices.slice(covers.length);

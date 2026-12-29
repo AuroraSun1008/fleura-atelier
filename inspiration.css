@@ -292,3 +292,60 @@ html:lang(en) #inspiration .ins-pick { padding-right:28px }
   html:lang(en) #inspiration .ins-apply span { margin-left:2px }
   html:lang(en) #inspiration .ins-caption>* { font-size:var(--label-size); padding-inline:5px }
 }
+
+/* Keep the artwork visible until its own bouquet is ready. */
+#inspiration.ins-image .ins-pick { padding-right:34px }
+#inspiration.ins-pending .ins-ai { background:#512e2e; color:white; border-color:transparent }
+#inspiration.ins-pending .ins-ai:enabled:hover { background:#753c3a }
+#inspiration.ins-image .ins-status.ins-failed { color:var(--ins-wine) }
+#inspiration.ins-image .ins-status:empty { display:none }
+#inspiration.ins-image .ins-palette-label { margin-top:16px }
+#inspiration.ins-image .ins-generate { margin-top:0 }
+#inspiration #ins-privacy { margin-top:10px; line-height:1.5; letter-spacing:0 }
+.ins-intro { line-height:1.7; margin:18px 0 24px; text-wrap:pretty }
+.ins-reference { display:block; max-width:86cqw; max-height:78cqh; object-fit:contain; box-shadow:0 8px 26px #3019111c }
+.ins-interpretation {
+  margin:14px auto 0;
+  padding-top:12px;
+  border-top:1px solid var(--ins-line);
+  max-width:46ch;
+  font-size:var(--label-size);
+  line-height:1.65;
+  text-wrap:pretty;
+  text-align:left;
+  overflow-wrap:anywhere;
+  user-select:text;
+  -webkit-user-select:text;
+}
+.ins-stage h3 { overflow-wrap:anywhere }
+@media(min-width:721px){
+  .ins-pending .ins-input { justify-content:center }
+  .ins-pending .ins-stage { min-height:clamp(400px,58dvh,540px) }
+  .ins-image:not(.ins-pending) .ins-canvas-area { min-height:320px }
+}
+@media(max-width:720px){
+  #inspiration.ins-pending .ins-stage { height:clamp(175px,32dvh,265px); min-height:0 }
+  .ins-pending .ins-canvas-area { width:100% }
+  .ins-reference { max-height:88cqh }
+  .ins-pending .ins-caption { display:none }
+  .ins-intro { margin:12px 0 }
+  #inspiration.ins-image:not(.ins-pending) .ins-stage {
+    height:auto;
+    display:grid;
+    grid-template-columns:54% 46%;
+    grid-template-rows:minmax(193px,auto) auto;
+    align-items:center;
+  }
+  #inspiration.ins-image .ins-canvas-area { width:100%; height:100% }
+  #inspiration.ins-image:not(.ins-pending) .ins-canvas-area { padding-top:27px }
+  .ins-image .ins-stage figcaption { display:contents }
+  .ins-image .ins-overview { padding:42px 12px 6px 0 }
+  .ins-image .ins-interpretation { grid-column:1/-1; max-width:none; margin:8px 20px 0; padding:10px 0 14px }
+}
+@media(max-width:720px) and (max-height:700px){
+  #inspiration.ins-pending .ins-stage { height:18dvh }
+  .ins-pending .ins-input { padding-block:10px }
+  .ins-pending .ins-intro { margin:8px 0 }
+  #inspiration.ins-pending #ins-brief { min-height:60px; height:60px }
+  #inspiration.ins-pending .ins-pick { min-height:52px; padding-block:3px }
+}

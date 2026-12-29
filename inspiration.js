@@ -1,4 +1,4 @@
-// Fleura · on-device reference palette, bouquet plan and paper styling.
+// Fleura · local text studies and opt-in reference-image design.
 (() => {
   'use strict';
   const dialog=document.createElement('dialog');
@@ -14,7 +14,7 @@
     </header>
     <div class="ins-body">
       <section class="ins-input" aria-label="灵感来源">
-        <div class="ins-label"><span>参考图</span><small>选填 · 仅在本机取色</small></div>
+        <div class="ins-label"><span>参考图</span><small>选填 · AI 选花与配色</small></div>
         <div class="ins-drop">
           <button class="ins-pick">
             <canvas class="ins-photo" hidden width="162" height="162"></canvas>
@@ -31,12 +31,12 @@
         </div>
         <p class="ins-image-error" role="alert" hidden></p>
         <label class="ins-label" for="ins-brief">想做一束什么样的花？</label>
-        <textarea id="ins-brief" maxlength="340" rows="3" placeholder="比如，配我的黑白波点裙，用粉色玫瑰和黑丝带。"></textarea>
+        <textarea id="ins-brief" maxlength="400" rows="3" placeholder="比如，喜欢自然舒展的花束，想多留一些空隙。"></textarea>
         <div class="ins-examples">
           <button>紫色唱片</button><button>黑白波点裙</button><button>薄荷奶油</button>
           <button>银月</button><button>绯线</button><button>白露</button>
         </div>
-        <div class="ins-label"><span>灵感色板</span><button class="ins-reset">恢复配色</button></div>
+        <div class="ins-label ins-palette-label"><span>灵感色板</span><button class="ins-reset">恢复配色</button></div>
         <div class="ins-palette" aria-label="点选颜色进行调整"></div>
         <fieldset class="ins-dye" hidden>
           <div class="ins-label">
@@ -48,10 +48,12 @@
             <span class="dye-custom" title="自由选色"><input type="color" aria-label="自由选色"></span>
           </div>
         </fieldset>
+        <p class="ins-intro" hidden>AI 会根据画面中的主体、线条和氛围，搭配花材、花型、颜色与包装。</p>
         <div class="ins-generate">
           <button class="ins-other"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 16-5l2 3m0-6v6h-6m6 2a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/></svg>换一种搭配</button>
           <button class="ins-ai" hidden>用本机 AI 设计</button>
         </div>
+        <small id="ins-privacy" hidden></small>
         <small class="ins-reason" hidden></small>
         <small class="ins-status" role="status"></small>
       </section>
@@ -61,13 +63,17 @@
           <button class="ins-keep" aria-pressed="false" hidden>预览原花材</button>
         </div>
         <div class="ins-canvas-area">
+          <canvas class="ins-reference" aria-label="参考图" role="img" hidden></canvas>
           <canvas class="ins-canvas" aria-label="三维花束预览，拖动或用左右方向键旋转" tabindex="0"></canvas>
           <button class="ins-prev" aria-label="向左旋转花束"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button class="ins-next" aria-label="向右旋转花束"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
         <figcaption>
-          <h3></h3><p class="ins-recipe"></p>
-          <div class="ins-wrap"><span></span><div></div></div>
+          <div class="ins-overview">
+            <h3></h3><p class="ins-recipe"></p>
+            <div class="ins-wrap"><span></span><div></div></div>
+          </div>
+          <p class="ins-interpretation" data-no-i18n hidden></p>
         </figcaption>
       </figure>
     </div>
@@ -78,6 +84,7 @@
   document.body.append(dialog);
   const get=s=>dialog.querySelector(s), brief=get('#ins-brief'), input=get('.ins-file');
   const canvas=get('.ins-canvas'), photo=get('.ins-photo'), ai=get('.ins-ai');
+  const artwork=get('.ins-reference'), description=get('.ins-interpretation'), other=get('.ins-other');
   const status=get('.ins-status'), keep=get('.ins-keep'), pack=get('.ins-pack'), compose=get('.ins-apply');
   const dyeTools=get('.ins-dye'), species=get('#ins-flower'), picker=get('.ins-dye input');
   const manualDyes=new Map();
@@ -93,55 +100,8 @@
   const paperName=id=>vessels3D.items.find(v=>v.id===id)?.name;
   const parts=(vase,ribbon)=>vessels3D.parts(vase,ribbon);
   let viewer, current, design, palette=[], reference=null, modified=false, turn=0, frame=0;
-  let match=null, style=null;
+  let match=null, style=null, vision=null, localAI=false;
   let variation=0, revision=0, reading=false, timer, request=null, dragging=null;
-
-  // Cluster image pixels, keeping both the dominant neutral and small saturated accents.
-  // No original pixels or file data enter the saved composition or the language model.
-  function extract(image) {
-    const sample=document.createElement('canvas'), side=80;
-    sample.width=sample.height=side;
-    const ctx=sample.getContext('2d',{willReadFrequently:true});
-    ctx.drawImage(image,0,0,side,side);
-    const data=ctx.getImageData(0,0,side,side).data, pixels=[];
-    for(let i=0;i<data.length;i+=4) {
-      if(data[i+3]<135) continue;
-      pixels.push([data[i],data[i+1],data[i+2]]);
-    }
-    if(!pixels.length) throw Error('transparent');
-    let means=[pixels.reduce((a,b)=>chroma(b)>chroma(a)?b:a)];
-    for(let j=1;j<5;j++){
-      let far=-1, color=pixels[0];
-      for(const p of pixels) {
-        const d=Math.min(...means.map(c=>distance(c,p)));
-        if(d>far){far=d;color=p}
-      }
-      if(far<200)break;
-      means.push(color);
-    }
-    let weights;
-    for(let pass=0;pass<7;pass++){
-      const sums=means.map(()=>[0,0,0]);
-      weights=means.map(()=>0);
-      for(const p of pixels) {
-        let closest=0, min=Infinity;
-        for(let i=0;i<means.length;i++){
-          const d=distance(p,means[i]);
-          if(d<min){min=d;closest=i}
-        }
-        weights[closest]++;
-        for(let c=0;c<3;c++) sums[closest][c]+=p[c];
-      }
-      means=means.map((m,i)=>weights[i]?sums[i].map(n=>n/weights[i]):m);
-    }
-    const colors=means.map((p,i)=>({p, weight:weights[i]/pixels.length}))
-      .filter(o=>o.weight>.012)
-      .sort((a,b)=>b.weight*(.2+chroma(b.p))-a.weight*(.2+chroma(a.p)))
-      .map(o=>hex(o.p));
-    const base=colors[0];
-    for(let i=colors.length;i<5;i++) colors.push(mix(base,i%2?'#fff9ef':'#2d2034',.19+.117*i));
-    return colors;
-  }
 
   // Each family specifies flowers, finishing greens, background paper and wrap.
   const families={
@@ -312,16 +272,13 @@
   }
   function colorPlan(text) {
     const d=directions(text);
-    const key=d.requested||(d.dot?'pink':reference?familyFor(reference[0]):style?.tone||(d.album?'purple':'pink'));
+    const key=d.requested||(d.dot?'pink':style?.tone||(d.album?'purple':'pink'));
     const c=families[key][1];
     const sample=[c,mix(c,'#fff5eb',.54),mix(c,'#261427',.54),'#f6ece1','#8c9a7c'];
     if(d.dot) sample.splice(1,4,'#fffaf1','#30252c','#f4d1d5','#9b6d70');
     if(d.album) sample.splice(1,4,'#d8c4df','#30203e','#f4ebee','#8173a2');
-    if(!reference) {
-      if(style&&!d.requested&&!d.dot&&!d.album) sample.splice(0,3,...style.colors);
-      return sample;
-    }
-    return d.requested&&familyFor(reference[0])!==key ? [c,...reference.slice(0,4)] : reference.slice();
+    if(style&&!d.requested&&!d.dot&&!d.album) sample.splice(0,3,...style.colors);
+    return sample;
   }
   // Resolve translated catalogue terms to the same stems as Chinese prompts.
   // Longest names win, so “white moth orchids” stays a single material.
@@ -409,7 +366,7 @@
     const {positive:text,negative,phrases}=simpleBrief(raw);
     const d=directions(text);
     const family=modified?familyFor(colors[0]):
-      d.requested||(!reference&&style?.tone)||familyFor(colors[0]);
+      d.requested||style?.tone||familyFor(colors[0]);
     const [name,,main,second,third,detail,leaf,wrap,paper]=families[family];
     const flowers=[main,second,third];
     // Don't carry a wrap color across punctuation into the next flower.
@@ -478,8 +435,8 @@
     const ink='#211b26', porcelain='#fffaf2';
     const [base,contrast,shade,veil,accent]=colors;
     const dark=plan.mood.dark||plan.mood.album||light(rgb(base))<.32;
-    const outer=plan.mood.dot?porcelain:mix(base,dark?ink:porcelain,dark?.28:.56);
-    const inner=plan.mood.dot?ink:mix(contrast,porcelain,.34);
+    const outer=plan.mood.image?veil:plan.mood.dot?porcelain:mix(base,dark?ink:porcelain,dark?.28:.56);
+    const inner=plan.mood.image?mix(veil,contrast,.44):plan.mood.dot?ink:mix(contrast,porcelain,.34);
     const pieces=parts(plan.vase,plan.ribbon);
     for(const part of pieces){
       if(part.id==='trim'){layers.trim={color:part.color};continue}
@@ -488,6 +445,12 @@
       const offset=Math.sin(i*2.41+variation*.6);
       let color;
       if(bow) color=plan.ribbon;
+      else if(plan.mood.image){
+        // The first sheet keeps the selected wrap color. Neighboring sheets
+        // echo it, so a change to the swatch repaints the whole wrap.
+        color=lining?mix(inner,i%3?porcelain:accent,.14+.09*offset):
+          i===1?outer:mix(outer,i%3?contrast:shade,.08+.06*offset);
+      }
       else if(plan.mood.dot) {
         color=lining?mix(inner,i%3?base:accent,.056+.022*i):mix(outer,base,.017+.018*i);
       } else if(lining){
@@ -583,7 +546,7 @@
     if(!bloom)return '';
     if(!dye)return bloom.name;
     const pigment=pigments.find(([hex])=>hex===dye);
-    const name=bloom.name.replace(/^(?:翻瓣白|薄荷|藕紫|白色?|奶油|靛蓝|丁香|绯红|红色?|粉色?|紫色?|蓝色?|橙色?|黄色?|绿色?)/,'');
+    const name=id==='anthurium'?'花烛':bloom.name.replace(/^(?:翻瓣白|薄荷|藕紫|白色?|奶油|靛蓝|丁香|绯红|红色?|粉色?|紫色?|蓝色?|橙色?|黄色?|绿色?|黑色?)/,'');
     const label=(pigment?.[1]||'染色')+name;
     const english=window.fleuraLocale?.en;
     if(english&&english(label)===label){
@@ -605,7 +568,15 @@
   function setDye(color){
     const id=species.value;
     if(!id||!design||dyeTools.disabled)return;
+    if(vision&&request)cancelAnalysis();
     manualDyes.set(id,color);
+    if(vision){
+      const index=channels.findIndex(role=>role&&vision[role]===id);
+      if(index!==-1){
+        const swatch=get('.ins-palette').children[index];
+        swatch.title=swatch.value=palette[index]=color||flower(id).color;
+      }
+    }
     for(const stem of design.stems)if(stem.id===id){
       if(color)stem.dye=color;
       else delete stem.dye;
@@ -644,6 +615,10 @@
       counts.get(key).count++;
     }
     const ordered=[...counts.values()].sort((a,b)=>b.count-a.count);
+    if(vision&&!existing){
+      const ids=roles.map(role=>vision[role]);
+      ordered.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+    }
     const names=ordered.map(stemName).filter(Boolean);
     if(existing)dyeTools.disabled=true;
     else showDyes(ordered);
@@ -676,10 +651,12 @@
     palette.forEach((c,i)=>{
       const color=document.createElement('input');
       color.type='color';color.value=c;
-      color.setAttribute('aria-label',['花束主色','辅助色','缎带配色','衬纸配色','点缀色'][i]);
+      color.setAttribute('aria-label',['花束主色','辅助色','缎带配色',vision?'包装纸配色':'衬纸配色','点缀色'][i]);
       color.title=c;
       color.oninput=()=>{
+        if(vision&&request)cancelAnalysis();
         color.title=color.value;palette[i]=color.value;modified=true;
+        if(vision&&channels[i])manualDyes.set(vision[channels[i]],color.value);
         schedule();
       };
       row.append(color);
@@ -700,10 +677,11 @@
   }
   async function checkModel(){
     const model=window.LanguageModel;
-    ai.hidden=true;
+    ai.hidden=!localAI;
     if(!window.isSecureContext||!model?.availability||!model?.create)return;
     try {
-      if(await model.availability(options)==='available'&&dialog.open) ai.hidden=false;
+      localAI=await model.availability(options)==='available';
+      if(dialog.open&&reference===null)ai.hidden=!localAI;
     } catch { /* Unsupported devices stay on the local palette rules. */ }
   }
   // Individual stems, in editor coordinates. Keep the gaps between groups intact.
@@ -785,14 +763,18 @@
   function local(){
     clearTimeout(timer);
     if(!dialog.open||reading||!window.vessels3D?.parts||!window.flora3D)return;
+    if(reference!==null){
+      if(vision)paintVision();
+      return;
+    }
     cancelAI();
     const {positive,negative}=simpleBrief(designBrief());
-    const study=studies.find(s=>s.brief===sample)||(!designBrief().trim()&&!reference?studies[0]:null);
+    const study=studies.find(s=>s.brief===sample)||(!designBrief().trim()?studies[0]:null);
     for(const [i,button] of [...get('.ins-examples').children].entries())
       button.setAttribute('aria-pressed',String(samples[i]===(study?.brief||sample)));
     if(study){
       match=style=null;
-      if(!modified)palette=(reference||study.colors).slice();
+      if(!modified)palette=study.colors.slice();
       design=studyDesign(study,palette,variation,manualDyes);
       get('.ins-method').textContent='花艺习作';
       get('.ins-reason').hidden=true;
@@ -801,7 +783,7 @@
       preview();
       return;
     }
-    match=recommend(positive,modified?palette:reference);
+    match=recommend(positive,modified?palette:null);
     const candidate=match?.score>=threshold?match.ref:null;
     const disallowed=wrapRules.some(([id,re])=>candidate?.wrap===id&&re.test(negative))||
       candidate?.label==='水晶初雪'&&sparkle.test(negative);
@@ -822,7 +804,7 @@
   }
   function schedule(delay=350) {
     clearTimeout(timer);
-    cancelAI();
+    if(reference===null)cancelAI();
     dyeTools.disabled=pack.disabled=compose.disabled=true;
     timer=setTimeout(local,delay);
   }
@@ -843,7 +825,6 @@
       session=await model.create({...options,signal});
       const plan=choices(designBrief(),palette);
       const sheets=parts(plan.vase,plan.ribbon).filter(p=>p.id!=='bow');
-      const roles=['main','secondary','accent','detail','leaf'];
       const shapes=['dome','garden','cascade','heart'];
       const allowed=Object.fromEntries(roles.map(role=>{
         if(plan.fixed.has(role))return [role,[plan[role]]];
@@ -904,21 +885,199 @@
     }
   }
 
-  function showImage(active){
-    photo.hidden=!active;
-    get('.ins-remove').hidden=!active;
-    get('.ins-upload').hidden=active;
-    get('.ins-pick strong').textContent=active?'更换参考图':'选择图片或拖到这里';
-    get('.ins-pick small').textContent=active?'已提取颜色，原图不会保存':'可以是唱片封面、裙子或一张照片';
+  const roles=['main','secondary','accent','detail','leaf'];
+  const channels=['main','secondary',null,null,'accent'];
+  const shapeLabels={dome:'AI 花艺 · 半球形',garden:'AI 花艺 · 自然舒展',cascade:'AI 花艺 · 瀑布形',heart:'AI 花艺 · 心形'};
+  const trial=window.fleuraAI?.trial===true;
+  const privacy=trial?'点击分析时，压缩后的图片和说明将通过 Fleura 发送给 OpenAI。每日及每月试用额度有限。':
+    '点击分析时，压缩后的图片和说明将发送给 OpenAI，可能产生 API 费用。';
+  const errors={
+    quota:'今日或本月的试用额度已用完，请稍后再试。',
+    busy:'AI 正忙，请稍后再试。',
+    invalid:'图片或说明无法分析，请换一张图片或修改说明后重试。',
+    unavailable:'暂时无法连接 AI，请稍后再试。',
+    timeout:'分析超时，请稍后重试。',
+    incomplete:'未收到完整的花艺方案，请重新分析。'
+  };
+  window.fleuraLocale?.add({
+    '选填 · AI 选花与配色':'Optional · AI floral design',
+    '比如，喜欢自然舒展的花束，想多留一些空隙。':'For example, I’d like an airy bouquet with room between the flowers.',
+    '补充说明（选填）':'Your preferences (optional)',
+    '比如，保留画里的弧线，花束里不要玫瑰。':'For example, follow the curves in the picture and skip the roses.',
+    'AI 会根据画面中的主体、线条和氛围，搭配花材、花型、颜色与包装。':'AI uses the subject, lines and mood of your image to choose flowers, foliage, shape, colors and wrapping.',
+    [privacy]:trial?'Analysis sends a resized image and your notes to OpenAI via Fleura. Daily and monthly trial limits apply.':
+      'Analysis sends a resized image and your notes to OpenAI. API charges may apply.',
+    'AI 分析参考图':'Analyze image with AI',
+    '重新分析':'Analyze again',
+    '取消分析':'Cancel analysis',
+    'AI 正在分析画面，挑选花材和配色…':'AI is studying your image and choosing flowers and colors…',
+    '已停止等待，已提交的分析仍可能占用试用额度。':'Stopped waiting. Submitted requests may still count toward the trial limit.',
+    '已停止等待，已提交的分析仍可能计费。':'Stopped waiting. Submitted requests may still incur charges.',
+    '正在本机处理图片…':'Preparing your image on this device…',
+    '点击或拖放另一张图片':'Click or drop another image',
+    '调整花枝布局':'Vary placement',
+    '包装纸配色':'Wrap color',
+    [shapeLabels.dome]:'AI design · Dome',
+    [shapeLabels.garden]:'AI design · Garden',
+    [shapeLabels.cascade]:'AI design · Cascade',
+    [shapeLabels.heart]:'AI design · Heart',
+    [errors.quota]:'The daily or monthly trial limit has been reached. Please try again later.',
+    [errors.busy]:'AI is busy. Please try again shortly.',
+    [errors.invalid]:'Try a different image or revise your notes.',
+    [errors.unavailable]:'AI is unavailable. Please try again later.',
+    [errors.timeout]:'Analysis timed out. Please try again.',
+    [errors.incomplete]:'AI returned an incomplete arrangement. Please try again.'
+  });
+  get('#ins-privacy').textContent=privacy;
+
+  // Keep only catalog IDs, plain text and colors. Never copy an API object,
+  // image, or brief wholesale into a saved, shareable arrangement.
+  function parseVision(result){
+    const text=value=>typeof value==='string'&&value.trim();
+    const hasRole=role=>{
+      const item=flower(result[role]);
+      if(!item||item.src)return false;
+      if(role==='leaf')return item.kind==='枝叶';
+      if(role==='main'&&item.kind!=='主花')return false;
+      const dye=result.dyes?.[role];
+      return item.kind!=='枝叶'&&(dye===null||valid(dye));
+    };
+    if(!text(result?.title)||!text(result.reason)||typeof result.shape!=='string'||!Object.hasOwn(shapeLabels,result.shape)||
+       !Array.isArray(result.palette)||result.palette.length!==5||!result.palette.every(valid)||
+       !roles.every(hasRole)||new Set(roles.map(r=>result[r])).size!==roles.length||
+       !vessels3D.items.some(v=>v.id===result.vase&&v.kind==='包装')||
+       !cardPaper.stocks.some(p=>p.id===result.paper))return null;
+    const dyes=new Map();
+    for(const role of roles.slice(0,4)){
+      const dye=result.dyes[role];
+      if(dye)dyes.set(result[role],dye.toLowerCase());
+    }
+    return {
+      ...Object.fromEntries(roles.map(role=>[role,result[role]])),
+      title:result.title.trim(),reason:result.reason.trim(),
+      vase:result.vase,paper:result.paper,shape:result.shape,
+      palette:result.palette.map(c=>c.toLowerCase()),dyes
+    };
   }
+  function paintVision(){
+    const plan={...vision,ribbon:palette[2],mood:{image:true},crystals:0};
+    design=makeDesign(plan,paperLayers(plan,palette));
+    get('.ins-method').textContent=shapeLabels[vision.shape];
+    description.textContent=vision.reason;
+    preview();
+  }
+
+  // null = local text mode, '' = decoding or unreadable, JPEG = ready.
+  // Do not show or apply a previous bouquet while waiting for a new analysis.
+  function imageMode(){
+    const active=reference!==null, pending=active&&!vision;
+    dialog.classList.toggle('ins-image',active);
+    dialog.classList.toggle('ins-pending',pending);
+    artwork.hidden=!pending||!reference;
+    canvas.hidden=get('.ins-next').hidden=get('.ins-prev').hidden=get('figcaption').hidden=pending;
+    keep.hidden=pack.hidden=pending||!current?.length;
+    get('footer').hidden=get('.ins-palette-label').hidden=get('.ins-palette').hidden=other.hidden=pending;
+    get('.ins-examples').hidden=active;
+    get('.ins-intro').hidden=!pending;
+    get('#ins-privacy').hidden=!active;
+    get('label[for=ins-brief]').textContent=active?'补充说明（选填）':'想做一束什么样的花？';
+    brief.placeholder=active?'比如，保留画里的弧线，花束里不要玫瑰。':'比如，喜欢自然舒展的花束，想多留一些空隙。';
+    other.lastChild.data=active?'调整花枝布局':'换一种搭配';
+    ai.hidden=!active&&!localAI;
+    if(active)ai.setAttribute('aria-describedby','ins-privacy');
+    else ai.removeAttribute('aria-describedby');
+    ai.disabled=active&&!reference;
+    ai.textContent=active?(vision?'重新分析':'AI 分析参考图'):'用本机 AI 设计';
+    photo.hidden=!reference;
+    get('.ins-remove').hidden=!active;
+    get('.ins-upload').toggleAttribute('hidden',!!reference);
+    get('.ins-pick strong').textContent=reference?'更换参考图':'选择图片或拖到这里';
+    get('.ins-pick small').textContent=reference?'点击或拖放另一张图片':'可以是唱片封面、裙子或一张照片';
+    description.hidden=!vision;
+    if(pending){
+      design=null;
+      get('.ins-method').textContent='参考图';
+      get('.ins-stage').removeAttribute('style');
+      get('.ins-palette').replaceChildren();
+      get('.ins-stage h3').textContent=get('.ins-recipe').textContent='';
+      get('.ins-wrap span').textContent=get('.ins-wrap div').textContent='';
+      get('.ins-reason').textContent='';
+      get('.ins-reason').hidden=dyeTools.hidden=pack.disabled=compose.disabled=true;
+    }
+  }
+  function resetVision(){
+    clearTimeout(timer);
+    cancelAI();
+    vision=match=style=null;
+    palette=[];
+    description.textContent=status.textContent='';
+    status.classList.remove('ins-failed');
+    newBrief();
+    imageMode();
+  }
+
+  function cancelAnalysis(){
+    cancelAI();
+    imageMode();
+    status.textContent=trial?'已停止等待，已提交的分析仍可能占用试用额度。':'已停止等待，已提交的分析仍可能计费。';
+  }
+  async function analyzeImage(){
+    if(!reference||reading||!dialog.open)return;
+    if(request){cancelAnalysis();return}
+    const controller=request=new AbortController();
+    const {signal}=controller;
+    const timeout=setTimeout(()=>controller.abort(),150000);
+    ai.textContent='取消分析';
+    status.classList.remove('ins-failed');
+    status.textContent='AI 正在分析画面，挑选花材和配色…';
+    try{
+      const response=await window.fleuraAI.fetch('/api/inspire',{
+        method:'POST',headers:{'Content-Type':'application/json'},signal,
+        body:JSON.stringify({image:reference,brief:brief.value.trim().slice(0,400),
+          language:window.fleuraLocale?.english?'en':'zh',variation:vision?vision.pass+1:0})
+      });
+      const result=await response.json();
+      if(request!==controller||!dialog.open)return;
+      if(signal.aborted)throw Error('timeout');
+      if(!response.ok)throw Error(result?.code||'unavailable');
+      const plan=parseVision(result);
+      if(!plan)throw Error('incomplete');
+      clearTimeout(timer);
+      plan.pass=vision?vision.pass+1:0;
+      vision=plan;
+      newBrief();
+      palette=plan.palette.slice();
+      status.textContent='';
+      imageMode();
+      showPalette();
+      paintVision();
+      get('.ins-body').scrollTop=0;
+    }catch(error){
+      if(request!==controller||!dialog.open)return;
+      const code=signal.aborted?'timeout':error.message;
+      status.classList.add('ins-failed');
+      status.textContent=Object.hasOwn(errors,code)?errors[code]:errors.unavailable;
+    }finally{
+      clearTimeout(timeout);
+      if(request===controller){
+        request=null;
+        imageMode();
+      }
+    }
+  }
+
   async function readImage(file) {
     if(!file)return;
     const key=++revision;
     const error=get('.ins-image-error');
-    error.hidden=true;reading=true;
-    clearTimeout(timer);cancelAI();
-    dyeTools.disabled=pack.disabled=compose.disabled=ai.disabled=true;
-    status.textContent='正在本机读取画面颜色…';
+    error.hidden=true;
+    if(sample!==null){sample=null;brief.value=''}
+    for(const button of get('.ins-examples').children)button.setAttribute('aria-pressed','false');
+    reading=true;
+    reference='';
+    turn=0;
+    resetVision();
+    status.textContent='正在本机处理图片…';
     let url;
     try {
       if(!/^image\/(png|jpeg|webp|avif|gif|heic|heif)$/i.test(file.type))throw Error('format');
@@ -927,14 +1086,23 @@
       img.src=url;
       await img.decode();
       if(key!==revision||!dialog.open)return;
-      const colors=extract(img);
-      const scale=Math.min(photo.width/img.naturalWidth,photo.height/img.naturalHeight);
-      const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+      // Browsers decode EXIF orientation for HTMLImageElement. Re-encoding
+      // the rendered pixels discards source metadata and flattens transparency.
+      const scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight));
+      artwork.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      artwork.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      const frame=artwork.getContext('2d',{alpha:false});
+      frame.fillStyle='#fff';
+      frame.fillRect(0,0,artwork.width,artwork.height);
+      frame.drawImage(img,0,0,artwork.width,artwork.height);
+      const jpeg=artwork.toDataURL('image/jpeg',.86);
+      if(!jpeg.startsWith('data:image/jpeg;base64,'))throw Error('image');
+      const fit=Math.min(photo.width/artwork.width,photo.height/artwork.height);
+      const w=artwork.width*fit,h=artwork.height*fit;
       const ctx=photo.getContext('2d');
       ctx.clearRect(0,0,photo.width,photo.height);
-      ctx.drawImage(img,(photo.width-w)/2,(photo.height-h)/2,w,h);
-      reference=colors;modified=false;variation=0;
-      showImage(true);
+      ctx.drawImage(artwork,(photo.width-w)/2,(photo.height-h)/2,w,h);
+      reference=jpeg;
     } catch {
       if(key===revision){
         error.textContent='无法读取这张图片，请换一张 JPG、PNG 或 WebP。';
@@ -942,19 +1110,24 @@
       }
     } finally {
       if(url)URL.revokeObjectURL(url);
-      if(key===revision){reading=false;input.value='';local()}
+      if(key===revision){
+        reading=false;input.value='';status.textContent='';
+        imageMode();
+        get('.ins-body').scrollTop=0;
+      }
     }
   }
   function clearImage(){
     revision++;reference=null;reading=false;input.value='';
     get('.ins-image-error').hidden=true;
     photo.getContext('2d').clearRect(0,0,photo.width,photo.height);
-    showImage(false);
+    artwork.width=artwork.height=1;
+    resetVision();
   }
   const drop=get('.ins-drop');
   get('.ins-pick').onclick=()=>input.click();
   input.onchange=()=>readImage(input.files[0]);
-  get('.ins-remove').onclick=()=>{clearImage();modified=false;local()};
+  get('.ins-remove').onclick=()=>{clearImage();local()};
   dialog.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
   dialog.addEventListener('dragleave',e=>{if(!dialog.contains(e.relatedTarget))drop.classList.remove('over')});
   dialog.addEventListener('drop',e=>{
@@ -984,12 +1157,34 @@
     showOriginal(false);
   }
   get('.ins-examples').querySelectorAll('button').forEach((button,i)=>{
-    button.onclick=()=>{sample=samples[i];showSample();newBrief();local()};
+    button.onclick=()=>{
+      if(reference!==null)return;
+      sample=samples[i];showSample();newBrief();local();
+    };
   });
-  brief.oninput=()=>{sample=null;newBrief();schedule()};
-  get('.ins-reset').onclick=()=>{newBrief();local()};
-  get('.ins-other').onclick=()=>{variation++;showOriginal(false);local()};
-  ai.onclick=()=>{showOriginal(false);useAI()};
+  brief.oninput=()=>{
+    sample=null;
+    if(reference!==null){resetVision();return}
+    newBrief();schedule();
+  };
+  get('.ins-reset').onclick=()=>{
+    if(vision){
+      if(request)cancelAnalysis();
+      manualDyes.clear();
+      palette=vision.palette.slice();
+      showOriginal(false);
+      showPalette();
+    }else newBrief();
+    local();
+  };
+  other.onclick=()=>{
+    if(vision&&request)cancelAnalysis();
+    variation++;showOriginal(false);local();
+  };
+  ai.onclick=()=>{
+    if(reference!==null){analyzeImage();return}
+    showOriginal(false);useAI();
+  };
   keep.onclick=()=>{
     showOriginal(keep.getAttribute('aria-pressed')!=='true');
     if(design)preview();
