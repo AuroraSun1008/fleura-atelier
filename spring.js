@@ -453,6 +453,46 @@ window.createSpringShop = function createSpringShop(works, compose, save){
     const distances=stops().map((_,i)=>mod(direction*(viewX(i)-target)));
     rotate(target+direction*Math.min(...distances.filter(d=>d>1)));
   }
+  // Wheel events arrive in bursts, often followed by a long decaying tail.
+  // A light flick turns once. Sustained motion can turn again without
+  // waiting for the full page animation or queuing turns after release.
+  let bookWheel=null;
+  function flipByWheel(e){
+    if(focused!==null||document.querySelector('dialog[open]:not(#spring-shop)'))return;
+    const unit=e.deltaMode===1?16:e.deltaMode===2?height:1;
+    const x=e.deltaX*unit,y=e.deltaY*unit,now=performance.now();
+    if(!x&&!y)return;
+    if(e.cancelable)e.preventDefault();
+    if(bookWheel&&now-bookWheel.last>150)bookWheel=null;
+    // Keep diagonal swipes on one axis until a clear change of direction.
+    const dx=Math.abs(x),dy=Math.abs(y);
+    const diagonal=Math.max(dx,dy)<2*Math.min(dx,dy);
+    const horizontal=bookWheel&&diagonal?bookWheel.horizontal:dx>dy;
+    const delta=horizontal?x:y,step=Math.abs(delta),dir=Math.sign(delta);
+    if(bookWheel&&(dir!==bookWheel.dir||horizontal!==bookWheel.horizontal)){
+      if(step<5)return;
+      bookWheel=null;
+    }
+    // A second swipe can start while the first is still coasting.
+    if(bookWheel&&now-bookWheel.turned>100&&step>Math.max(6,bookWheel.step*2))bookWheel=null;
+    const swipe=bookWheel??={dir,horizontal,travel:0,peak:0};
+    swipe.last=now;
+    swipe.step=step;
+    const repeat=swipe.turned!==undefined;
+    if(repeat&&step<Math.max(3,swipe.peak*.7)){
+      swipe.travel=0;
+      return;
+    }
+    swipe.peak=Math.max(swipe.peak,step);
+    swipe.travel+=step;
+    if(repeat&&now-swipe.turned<135)return;
+    if(swipe.travel<(horizontal?28:40)*(repeat?4:1))return;
+    swipe.travel=0;
+    swipe.turned=now;
+    const old=page;
+    advance(dir);
+    if(turn&&page!==old)turn.querySelector('.shop-turn').style.animationDuration='180ms';
+  }
   function pages(){return compact.matches?1:2}
   function leaf(index){
     const w=works[index];
@@ -579,6 +619,7 @@ window.createSpringShop = function createSpringShop(works, compose, save){
     label();
   }
   function openBook(index,focusWork=false){
+    bookWheel=null;
     releaseDetail(false);
     target=yaw;zoom=toZoom=1;
     reading=true;
@@ -661,7 +702,11 @@ window.createSpringShop = function createSpringShop(works, compose, save){
     }
   });
   shop.addEventListener('wheel',e=>{
-    if(e.ctrlKey||reading||drag||walk)return;
+    if(e.ctrlKey||drag||walk)return;
+    if(reading){
+      if(!e.defaultPrevented&&!e.metaKey&&!e.altKey)flipByWheel(e);
+      return;
+    }
     e.preventDefault();
     const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
     const pixels=delta*(e.deltaMode===1?18:e.deltaMode===2?height:1);
@@ -669,6 +714,7 @@ window.createSpringShop = function createSpringShop(works, compose, save){
     rotate(target+Math.max(-340,Math.min(340,pixels*.86)));
   },{passive:false});
   shop.addEventListener('pointerdown',e=>{
+    bookWheel=null;
     blockClick=false;
     if(e.target.closest('.glass-pick-row,.glass-back,.shop-note button,.shop-detail button'))return;
     if(walk||!e.isPrimary||e.button!==0||!e.target.closest('.shop-room,.shop-spread,.shop-dial'))return;

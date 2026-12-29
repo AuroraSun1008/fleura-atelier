@@ -794,12 +794,12 @@
       else if(location.hash!=='#crimson-home')compose(red,flower);
       return true;
     }
-    if(location.hash==='#glasshouse'||location.hash==='#passage'){
+    if(['#glasshouse','#passage','#book'].includes(location.hash)){
       // Remember explicit glasshouse visits so reloading a shared link stays there.
       if(location.hash==='#glasshouse'&&history.state===null)history.replaceState({fleura:'glasshouse'},'');
       for(const d of document.querySelectorAll('dialog[open]'))d.close();
       if(screen==='loading'||film)firstLetter();
-      visitShop(-1,location.hash.slice(1));
+      visitShop(location.hash==='#book'?0:-1,location.hash.slice(1));
       return true;
     }
     const route=/^#spring(?:-(\d{1,2}))?$/.exec(location.hash);
