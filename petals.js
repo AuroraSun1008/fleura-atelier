@@ -20,8 +20,9 @@
     void main(){
       p=uv; tint=color; fx=detail;
       float f=detail.y;
-      vec3 v=vec3(p.x*turn.w, p.y, .27*p.x*p.x-.21*p.y*p.y
-        + .14*p.x*p.y*sin(f) + .065*cos(p.x*5.+f)*p.y);
+      // Cup the blade across the midrib. The lip curls back towards the light.
+      vec3 v=vec3(p.x*turn.w, p.y, .22*p.x*p.x-.115*p.y*p.y
+        + .09*p.x*p.y*sin(f) + .032*cos(p.x*5.+f)*p.y);
       v.xz=rot(turn.y)*v.xz;
       v.yz=rot(turn.x)*v.yz;
       v.xy=rot(turn.z)*v.xy;
@@ -39,22 +40,27 @@
     out vec4 outColor;
     void main(){
       float seed=fx.y;
-      vec2 xy=vec2(p.x/(1.+.245*p.y+.045*sin(seed+p.y*4.)),p.y);
+      vec2 xy=vec2(p.x/(1.+.18*p.y+.03*sin(seed+p.y*4.)),p.y);
       float a=atan(xy.x,xy.y);
-      float r=length(xy)+.034*sin(3.*a+seed)+.019*cos(7.*a+seed)+.009*sin(10.*a);
-      r+=.085*exp(-35.*a*a);
+      float r=length(xy)+.023*sin(3.*a+seed)+.015*cos(7.*a+seed)+.007*sin(10.*a);
+      r+=.055*exp(-25.*a*a);
       float blur=fx.x+clamp(fwidth(r)*.55,.002,.2);
       float alpha=1.-smoothstep(.964-blur, .964+blur,r);
-      if(alpha<.006)discard;
       vec3 n=normalize(cross(dFdx(viewPos),dFdy(viewPos)));
-      float diffuse=abs(dot(n,vec3(-.42,-.48,.76)));
-      float lighting=.72+.35*diffuse+.17*p.y-.15*p.x+.066*sin(p.x*5.+seed);
+      if(n.z<0.)n=-n;
+      float diffuse=dot(n,vec3(-.50,-.55,.67));
+      float lighting=.73+.26*diffuse+.12*p.y-.11*p.x+.062*sin(p.x*5.+seed);
       float veins=sin(85.*atan(p.x,p.y+1.45)+3.*sin(a+seed)+p.y);
       vec3 c=tint.rgb*(lighting+.018*veins);
       c*=mix(vec3(.56,.33,.5),vec3(1.),smoothstep(-1.,.23,p.y+.22*abs(p.x)));
-      c+=vec3(.13,.068,.044)*pow(max(0.,p.y),3.);
-      c+=vec3(.31,.21,.14)*smoothstep(.90,.99,r)*(1.-smoothstep(.02,.25,fx.x));
-      c+=vec3(1.,.56,.31)*(.045*pow(diffuse,6.));
+      // Light travels further through the thinning margin than through the base.
+      float thin=smoothstep(.53,1.,r)*smoothstep(-.94,.36,p.y);
+      float grazing=pow(1.-clamp(n.z,0.,1.),2.);
+      float key=.54+.46*diffuse;
+      c+=vec3(.34,.065,.048)*(thin*(.45+key)+grazing*.37);
+      c+=vec3(1.,.56,.36)*(.069*pow(max(0.,diffuse),8.)+
+         (.17+.46*key)*smoothstep(.874,.973,r)*(.23+.77*thin)*(1.-smoothstep(.04,.23,blur)));
+      if(alpha<.006)discard;
       outColor=vec4(c,alpha*tint.a);
     }`;
 
@@ -103,8 +109,8 @@
       if(n.z<0.)n=-n;
       float d=dot(n,vec3(-.46,-.55,.698));
       float light=.78+.23*max(0.,d)+.072*d;
-      float edge=.049*pow(1.-abs(n.z),2.);
-      vec3 warm=vec3(1.,.94,.87)*(.054*pow(max(0.,d),12.)+edge);
+      float edge=pow(1.-clamp(n.z,0.,1.),2.)*(.17+.28*max(0.,d));
+      vec3 warm=vec3(1.,.89,.78)*.062*pow(max(0.,d),12.)+mix(vec3(1.,.68,.49),shade.rgb,.46)*edge;
       outColor=vec4(shade.rgb*light+warm,shade.a);
     }`;
 
@@ -465,6 +471,7 @@
         const grad=ctx.createLinearGradient(.3,-1,-.45,1);
         for(let [d,f] of [[0,.38],[.57,.95],[1,1.27]]) grad.addColorStop(d,'rgb('+[r,g,b].map(c=>Math.round(c*f*255)).join(',')+')');
         ctx.globalAlpha=alpha*(1-blur*.6);ctx.fillStyle=grad;ctx.fill(shape);
+        ctx.strokeStyle='rgba(255,186,124,.6)';ctx.lineWidth=.048;ctx.stroke(shape);
         ctx.restore();
       }
     };
@@ -672,25 +679,32 @@
       const acceleration=pow(sat((t-2.36)/.84),3.8);
       const zoom=1+acceleration*4.8;
       const travel=ease((t-2.92)/.42);
-      const cx=w*.5,cy=h*(.44+.04*travel);
+      const cx=w*.5,cy=h*(.49-.05*ease((t-.67)/1.34)+.04*travel);
       const lens=Math.max(w,h);
       for(const p of pieces){
         const {a,b,c,d,e,f,g,rank,az}=p;
-        const pull=ease((t-.53-rank*.43-b*.18)/(.72+.15*g));
+        const pull=ease((t-.61-rank*.42-b*.14)/(.72+.15*g));
+        // Leave space between the free blades. The recessed rows only come
+        // into view as the flower folds, preserving the full layered corolla.
+        const visibility=p.i%3===0?ease((pull-.28)/.6):1;
+        if(!visibility)continue;
         let turn=az+sin(t*1.45)*.08+acceleration*.78;
-        const angle=turn+(1-pull)*(TAU*a+t*(.38+b*.47)-pull*2.3);
-        let distance=mix(unit*(.293+.192*d+.035*sin(t*3+43*g)),r*(.046+rank*.709),pull);
-        let z=mix(lens*(c-.5)*.58,0,pull);
+        const orbit=TAU*(p.i+.91*(a-.5))/pieces.length+t*(.49+.16*(b-.5))+.055*sin(p.i*.29);
+        const delta=orbit-turn;
+        const angle=turn+(1-pull)*(delta-TAU*Math.round((orbit+(1.2-t)*(.49+.16*(b-.5))-az)/TAU)+pull*1.32);
+        const radius=.404+.124*(d-.5)+.017*sin(t*2.6+43*g)+.017*cos(orbit*5.);
+        let distance=mix(unit*radius,r*(.046+rank*.709),pull);
+        let z=mix(lens*(c-.5)*.65,0,pull);
         const fling=travel*(.21+.92*b)+Math.max(0,t-3.36)*(.68+d*.64);
         distance=distance*mix(zoom,1,travel)+fling*unit*.84;
         z+=lens*Math.min(.69,fling*(.28+.42*f));
-        const stretch=1+(w>h?.12:-.12)*(1-pull);
-        const s=mix(unit*(.009+.019*g*g),r*(.082+.203*rank)*(.88+.22*f),pull);
-        const petalAngle=mix(e*5+t*(c*4-1),.76-.34*rank+.17*b,pull)+fling*(b-.5)*8;
+        const stretch=1+(w>h?.035:-.025)*(1-pull);
+        const s=mix(unit*(.009+.017*g),r*(.082+.203*rank)*(.88+.22*f),pull);
+        const petalAngle=mix((e-.5)*2.7+t*(c*2.8-1.4),.76-.34*rank+.17*b,pull)+fling*(b-.5)*8;
         put(cx+distance*cos(angle)*stretch,cy+distance*sin(angle),z,s*mix(zoom,.99+.34*c,travel),
-          petalAngle,(1-pull)*(f*9+t*2)+.25+.31*rank+fling*a*5,
-          angle-PI/2+.36+(1-pull)*f*7+travel*e*5,mix(.68+.24*b,1.05,pull),p,
-          palettes[0][p.i%6],1-ease((t-3.25-b*.27)/.68),.014+travel*c*.41,
+          petalAngle,(1-pull)*((f-.5)*3.5+t*1.26)+.25+.31*rank+fling*a*5,
+          angle-PI/2+.36+(1-pull)*f*5.5+travel*e*5,mix(.64+.31*b,1.05,pull),p,
+          palettes[0][p.i%6],visibility*(1-ease((t-3.25-b*.27)/.68)),.01+(1-pull)*.11*c*c+travel*c*.41,
           mix(z,-rank*50+az,pull)+fling*f*220);
       }
     }

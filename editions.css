@@ -336,3 +336,11 @@ body.crimson.has-art #flowers{filter:saturate(.88) contrast(.965) drop-shadow(-.
  #unfold .uf-dye label{font-size:var(--label-size);gap:4px}
  #unfold .uf-palette{padding:0}
 }
+
+/* Registered with the image rather than the viewport, so motion, the opening
+   wipe and drag gestures all carry the same highlights. */
+.frontispiece #bunch{position:relative}
+#bouquet-light{display:none;pointer-events:none;position:absolute;inset:0}
+.frontispiece:not(.inspecting) #flowers:not([hidden]) + #bouquet-light{display:block}
+#bouquet-light canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.heart #bouquet-light{transform-origin:50% 43%}

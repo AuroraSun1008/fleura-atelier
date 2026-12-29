@@ -111,10 +111,9 @@ dd:last-child{font-style:italic;margin-bottom:0;text-wrap:balance}
 .pill:hover{background:#fff8}
 .pill i{background:#aa3133;border-radius:100%;width:7px;height:7px}
 .pill svg{width:27px}
-#lineup{position:absolute;bottom:0;left:-1.5%;width:103%;height:44%;display:flex;align-items:start;justify-content:center}
-#lineup button{pointer-events:auto;flex-shrink:0;width:min(16vw,36vh);margin:0 max(-1.74vw,-3.9vh);transform-origin:center bottom;transition:filter .5s}
-#lineup button:nth-child(even){z-index:2;margin-top:4vh}
-#lineup button:nth-child(4){margin-top:6vh}
+#lineup{position:absolute;top:71%;width:100%;translate:0 -50%;display:flex;align-items:center;justify-content:center;gap:1vw}
+#lineup button{pointer-events:auto;flex-shrink:0;width:min(22vw,29dvh);transition:filter .5s}
+#lineup button:is(:first-child,:last-child){margin-top:5dvh}
 #lineup img{width:100%;display:block;transition:transform .55s var(--ease);filter:drop-shadow(8px 11px 12px #20100a26)}
 #lineup button:hover img{transform:translateY(-6%) rotate(3deg)}
 body[data-screen=finale] #finale{visibility:visible}
@@ -159,11 +158,11 @@ body[data-screen=finale] #film-tools{top:max(4.4vh,env(safe-area-inset-top));lef
  #steps button{width:32px}#ticks{gap:4px}#ticks button{width:4.2vw}#ticks button[aria-current=true]{width:7vw}
 
  #film-tools{gap:3.5vw}
- #last-copy h2{font-size:var(--display-size)}#invitation,#conclusion{top:19%}
+ #last-copy h2{font-size:var(--display-size)}
  #invitation p{margin:2.2vh 0 2.8vh}.pill{padding:14px 24px}
- #lineup{height:43%;width:100%;left:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,42%)}
- #lineup button,#lineup button:nth-child(even),#lineup button:nth-child(4){width:min(23.5vw,22vh);margin:0;justify-self:center}
- #lineup button:nth-child(n+5){z-index:4}
+ #lineup{top:64%;gap:0}
+ #lineup button{width:22.5vw}
+ body[data-screen=finale] :is(#silk-back,#silk-front){translate:0 -10dvh}
  body[data-screen=finale] #film-tools{top:10%;left:50%;transform:translateX(-50%)}
 
  .signature .wordmark{font-size:var(--display-size)}
@@ -192,7 +191,8 @@ body[data-screen=opening]:not(.pointer) .opening-dot::after{content:"";position:
  .compose{bottom:3.5em}
  #headline{font-size:var(--display-size)}
  #specimen{height:min(48.5dvh,96vw)}
- #invitation,#conclusion{top:18%}
+ #conclusion{top:30%}
+ #invitation{top:24%}
 }
 body[data-scene="4"] #headline{font-size:var(--display-size)}
 body[data-scene="4"] #headline em{letter-spacing:-.055em}

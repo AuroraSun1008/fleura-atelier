@@ -291,7 +291,97 @@
     await Promise.all([registered,liner.decode()]);
     prepare();
   }
-  window.crimsonViews={prepare,ready,flowerAt,frame,whole,inPlace,rebuild,assemble,paint,pick,trace,state,eye,
+  // Project the actual twenty GLB flowers on the same camera as the wrapping.
+  // Two fixed light directions can be mixed as the bouquet turns. Both use
+  // the same geometry and depth test, including the occluded rows of petals.
+  async function litCrown(){
+    await Promise.all([crimsonModel.ready,registered]);
+    if(!owners)return null;
+    const group=new T.Group(),geometries=new Map(),materials=[],light={value:-1};
+    function petalGrid(mesh){
+      const original=mesh.geometry;
+      if(geometries.has(original))return geometries.get(original);
+      const geo=original.clone(),blade=new Float32Array(geo.attributes.position.count*2);
+      for(const p of mesh.userData.petals){
+        const stride=geo.index.array[p.start+5]-p.first,rows=p.vertices/stride;
+        for(let i=0;i<p.vertices;i++){
+          blade[(p.first+i)*2]=2*(i%stride)/(stride-1)-1;
+          blade[(p.first+i)*2+1]=Math.floor(i/stride)/(rows-1);
+        }
+      }
+      geo.setAttribute('blade',new T.BufferAttribute(blade,2));
+      geometries.set(original,geo);
+      return geo;
+    }
+    function illuminate(shader){
+      shader.uniforms.keySide=light;
+      shader.vertexShader='attribute vec2 blade; varying vec2 petal; varying vec3 facet; varying vec3 dome;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n petal=blade; facet=normalMatrix*normal; dome=normalize(normalMatrix*position);');
+      shader.fragmentShader='uniform float keySide; varying vec2 petal; varying vec3 facet; varying vec3 dome;\n'+
+        shader.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        vec3 n=normalize(facet);
+        if(n.z<0.)n=-n;
+        vec3 source=normalize(vec3(keySide*.80,.64,.28));
+        float key=dot(n,source);
+        float front=dot(normalize(dome),source);
+        float falloff=.13+.87*smoothstep(-.4,.97,key*.54+front*.71);
+        float arc=pow(max(0.,front),3.);
+        float depth=smoothstep(.08,.96,petal.y);
+        float edge=max(petal.y,abs(petal.x)*smoothstep(.1,.78,petal.y));
+        float lip=smoothstep(.90,1.,edge);
+        float thin=pow(edge,5.)*depth;
+        float fresnel=pow(1.-clamp(n.z,0.,1.),2.);
+        vec3 base=diffuseColor.rgb;
+        vec3 body=base*vec3(.96,.72,.85)*(.40+.64*depth+.20*key+.34*front);
+        float scatter=falloff*(.36*thin+.26*fresnel*depth);
+        body*=.72+.28*smoothstep(-.51,.61,front);
+        body+=vec3(1.,.218,.094)*arc*(.12+.42*thin+.31*fresnel);
+        body+=vec3(1.,.42,.28)*(.20*arc+.034)*smoothstep(.47,.94,dot(n,normalize(source+vec3(0.,0.,1.))))*depth;
+        body+=vec3(1.,.105,.046)*scatter;
+        body+=vec3(1.,.52,.24)*falloff*(lip*.94+.09*pow(max(key,0.),9.)*depth);
+        diffuseColor.rgb=mix(base*vec3(.61,.51,.41),body,step(.001,petal.y));
+        `);
+    }
+    const blooms=editions.parts('sample-0');
+    for(const [layer,n] of crimsonMap.order.entries()){
+      const head=crimsonModel.make(n),mesh=head.children[0],p=blooms[n+4];
+      mesh.geometry=petalGrid(mesh);
+      mesh.material=mesh.material.clone();
+      materials.push(mesh.material);
+      mesh.material.onBeforeCompile=illuminate;
+      mesh.material.color.multiplyScalar(.79+crimsonMap.depth[n]*.00295);
+      head.quaternion.copy(crimsonModel.pose(n));
+      head.position.set((p.x-500)*W/1000,(500-p.y)*H/1000,(layer-10)*175);
+      head.scale.setScalar(p.r*W/1000*(n>=16?1.005:.984));
+      group.add(head);
+    }
+    try{
+      const mask=canvas(W,H),ctx=mask.getContext('2d'),matte=ctx.createImageData(W,H);
+      // Only clip at the front lip of the paper and the trailing vine.
+      // The upper paper sits behind the petals and must not cut into them.
+      for(let i=0;i<owners.length;i++){
+        const y=i/W,x=i%W;
+        const paper=y>826-.43*Math.abs(x-510)&&owners[i]===25;
+        const vine=owners[i]===4&&x>820&&y>560;
+        if(!paper&&!vine)matte.data[4*i+3]=255;
+      }
+      ctx.putImageData(matte,0,0);
+      return [-1,1].map(side=>{
+        light.value=side;
+        const result=photo(group,new V(),H/2,W,H),g=result.getContext('2d');
+        g.globalCompositeOperation='destination-in';
+        g.drawImage(mask,0,0);
+        g.globalCompositeOperation='source-over';
+        return result;
+      });
+    }finally{
+      for(const geometry of geometries.values())geometry.dispose();
+      for(const material of materials)material.dispose();
+    }
+  }
+  window.crimsonViews={litCrown,prepare,ready,flowerAt,frame,whole,inPlace,rebuild,assemble,paint,pick,trace,state,eye,
     part:i=>parts[i],model:n=>heads.get(n),branchGeometry:()=>branchCache?.obj};
   window.crimsonHeads={indexed,branch,view(s){
     return {img:frame(s.crimsonIndex,s.yaw-s.baseYaw,s.tilt-s.baseTilt,s.roll-s.baseRoll,126,s.cup,s.dye)};
