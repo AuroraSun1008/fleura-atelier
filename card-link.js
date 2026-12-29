@@ -74,6 +74,9 @@
   }
   function recipe(data,mode='wrap'){
     try{
+      // The compact recipe cannot encode a brush stroke. Share the actual
+      // finished image in that case, just as for a custom cutout.
+      if(data.stems.some(s=>s.art))return null;
       if(data.finishMap?.view)return sceneRecipe(data,mode);
       if(data.finishMap?.fromPhoto)return null;
       const bow=data.layers?.bow||{};

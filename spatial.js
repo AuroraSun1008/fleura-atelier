@@ -152,12 +152,15 @@
         const stem={id:s.id,...appearance(s.sprite,s.label),uid:key,seed:s.seed??seedFor(key),x:s.x??450,y:s.y??300,z:s.z??(i%4-1.5)*55,
           crystals:s.crystals,opening:s.opening,slot:s.slot??0,flip:!!s.flip,size:s.size??1,yaw:s.yaw??((s.x??450)-450)*.11,tilt:s.tilt??15,roll:s.roll??0};
         if(isDye(s.dye))stem.dye=s.dye;
+        const art=window.petalArt?.clean(s.art);
+        if(art)stem.art=art;
         preserveView(s,stem);normalize(stem);return stem;
       });
       selected=seen.has(data.selected)?data.selected:null;
       change();
     }
     function removeOld(entry){
+      entry.removeDetails?.();
       scene.remove(entry.head,entry.stalk);
       if(entry.crimsonIndex!=null){
         crimsonModel.release(entry.head);
@@ -216,7 +219,7 @@
       for(const [id,m] of objects)if(!keep.has(id)){removeOld(m);objects.delete(id)}
       for(const s of stems){
         let m=objects.get(s.uid);
-        if(m&&(m.id!==s.id||m.seed!==s.seed||m.opening!==s.opening||m.crystals!==s.crystals||m.crimsonIndex!==s.crimsonIndex||m.crimsonPart!==s.crimsonPart)){removeOld(m);m=null}
+        if(m&&(m.art!==s.art||(s.art&&(m.dye!==s.dye||m.cup!==s.cup))||m.id!==s.id||m.seed!==s.seed||m.opening!==s.opening||m.crystals!==s.crystals||m.crimsonIndex!==s.crimsonIndex||m.crimsonPart!==s.crimsonPart)){removeOld(m);m=null}
         if(!m){
           const head=indexed(s)?crimsonModel.make(s.crimsonIndex):
             vine(s)?crimsonWrap.vine(s.crimsonPart):item(s.id).src?importMesh.build(item(s.id)):flora3D.bloom(s.id,s.seed,s.opening,s.crystals);
@@ -228,6 +231,11 @@
           const model=indexed(s)?crimsonModel:vine(s)?crimsonWrap:item(s.id).src?importMesh:flora3D;
           model.dye(m.head,s.dye);
           m.dye=s.dye;
+        }
+        if(s.art&&!m.art){
+          if(indexed(s))crimsonModel.cup(m.head,s.cup);
+          m.art=s.art;m.cup=s.cup;
+          m.removeDetails=petalArt.decorate(m.head,s);
         }
         const sig=[s.x,s.y,s.z,s.yaw,s.tilt,s.roll,s.size,s.flip,s.slot,vase,s.baseYaw,s.baseTilt,s.baseRoll,s.bend,s.cup,s.extra].join('/');
         if(m.sig===sig)continue;
@@ -508,7 +516,7 @@
       get state(){return state()},
       get isWrap(){return vessel(vase).kind==='包装'},
       load(data){bare=closeup=false;editStart=drag=null;past.length=future.length=0;reconstruct(data)},
-      icon(id){return previewIcon(renderer,id,'#ad3d4b')},
+      icon(id){return previewIcon(renderer,id,window.petalArt?.ribbons[id]||'#ad3d4b')},
       flowerMap,redraw(){render()},
       renderStudy(px=1200){
         render(px,angle,true);
@@ -538,6 +546,24 @@
         change();
       },
       orbit(enabled){orbitMode=enabled;if(enabled&&closeup)closeup=false;change()},
+      facePreview(s){
+        if(renderedPhoto||numbered(s)||item(s.id).src)return;
+        const head=flora3D.bloom(s.id,s.seed,s.opening,s.crystals);
+        const scene=makeScene(),{center,span,top}=petalArt.crop(head);
+        const cam=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,span*6);
+        cam.position.set(center.x,center.y,top);
+        scene.add(head);flora3D.dye(head,s.dye);
+        const out=document.createElement('canvas');out.width=out.height=800;
+        try{
+          renderer.setSize(800,800,false);renderer.render(scene,cam);
+          out.getContext('2d').drawImage(canvas,0,0);
+          return out;
+        }finally{flora3D.release(head);render()}
+      },
+      decorate(id,details){
+        if(selection()?.uid!==id)return;
+        bySelection(s=>{if(details)s.art=details;else delete s.art});
+      },
       dye(hex,final=true){
         const s=selection();
         if(!s||(hex!==null&&!isDye(hex)))return;
@@ -559,16 +585,19 @@
       get printView(){return renderedPhoto?'photo':'model'},
       // Use the same heads, camera, depth buffer and lighting as the editor.
       // A temporary paper binding must not normalize the stems or touch undo.
-      printModel(target,binding){
+      printModel(target,binding,light){
+        let restore;
         const original={vase,layers,stems,vaseDye};
         try{
           if(binding){
             ({vase,layers,stems,vaseDye}=binding);
             sync();
           }
+          restore=light?.(scene,camera);
           render(target.width,angle,false,true);
           target.getContext('2d').drawImage(canvas,0,0);
         }finally{
+          restore?.();
           if(binding){
             ({vase,layers,stems,vaseDye}=original);
             sync();
@@ -592,7 +621,7 @@
         if(!item(id))return;
         bySelection(s=>{
           if(numbered(s)&&s.id===id&&(s.sprite||'')===(sprite||''))return;
-          s.id=id;delete s.sprite;delete s.label;
+          s.id=id;delete s.art;delete s.sprite;delete s.label;
           delete s.crimsonIndex;delete s.crimsonPart;delete s.bend;delete s.cup;delete s.extra;
           delete s.baseYaw;delete s.baseTilt;delete s.baseRoll;
           if(sprite)Object.assign(s,appearance(sprite));
@@ -611,6 +640,7 @@
       setVase(id){
         if(!vessel(id)||id===vase)return;
         const old=checkpoint(),prev=vessel(vase);vase=id;vaseDye=undefined;layers={};bare=false;
+        ribbon=window.petalArt?.ribbons[id]||ribbon;
         for(const s of stems){
           if(prev.kind==='花器'&&vessel(id).kind==='花器')s.y+=prev.mouthY-vessel(id).mouthY;
           normalize(s);

@@ -85,12 +85,15 @@
 
   // Vertical positions of the knot and the edges of the foremost fold in each cutout.
   const paper = {
+    ...Object.fromEntries(Object.keys(window.petalArt?.ribbons||{}).map(id=>[id,[.615,.225,.47]])),
     ivory: [.597, .24, .48], blush: [.593, .26, .49], kraft: [.58, .26, .47],
     journal: [.60, .27, .48], sage: [.607, .26, .45], noir: [.612, .26, .47],
     lilac: [.58, .27, .48], polka: [.566, .18, .36], periwinkle: [.583, .28, .45],
     'snow-lace': [.53, .24, .435]
   };
   const center = [0,.12], stalkEnds = {
+    chamomile:[-.07,.45], mimosa:[-.19,.45], 'lily-valley':[-.38,.39], astilbe:[-.10,.46],
+    lunaria:[-.07,.46], amaranth:[.23,-.33], fritillaria:[.03,-.41],
     bougainvillea:[-.025,.405], wisteria:[.015,-.42], magnolia:[.07,.435], lemon:[.07,.43], orange:[0,.43],
     eucalyptus: [-.16,.465], olive: [-.05,.46], fern: [.075,.455], 'gold-fern': [-.1,.46],
     grass: [-.16,.46], 'silver-leaf': [0,.465], pine: [-.03,.45], berries: [-.04,.46],
@@ -200,7 +203,8 @@
     if (p.w < 0) ctx.scale(-1,1);
     const w = Math.abs(p.w), h = p.h;
     shadow(ctx,scale,clamp(w*.055,3,12),.29);
-    ctx.drawImage(flowerDye.tint(p.photo.img,p.f.dye),-w/2,-h/2,w,h);
+    const face=flowerDye.tint(p.photo.img,p.f.dye);
+    ctx.drawImage(p.f.art?petalArt.image(face,p.f):face,-w/2,-h/2,w,h);
     if (p.f.crystals && p.f.id.endsWith('lily')) {
       ctx.shadowBlur = ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
       for (let i=0;i<(p.f.crystals===1 ? 3 : 6);i++) {
@@ -241,7 +245,8 @@
       }
       ctx.save();shadow(ctx,scale,10,.12);
       if (wrap) {
-        const img=image.img,knot=Math.round(img.height*wrap[0]);
+        const img=window.localWrap?.fabric?.(image.img,state)??image.img;
+        const knot=Math.round(img.height*wrap[0]);
         ctx.drawImage(img,0,0,img.width,knot,left,top,width,baseY-top+.4);
         ctx.drawImage(img,0,knot,img.width,img.height-knot,left,baseY,width,height*(1-wrap[0]));
       } else ctx.drawImage(flowerDye.vesselImage(image.img,state.vaseDye),left,top,width,height);

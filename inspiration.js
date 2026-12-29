@@ -34,6 +34,7 @@
         <textarea id="ins-brief" maxlength="340" rows="3" placeholder="比如，配我的黑白波点裙，用粉色玫瑰和黑丝带。"></textarea>
         <div class="ins-examples">
           <button>紫色唱片</button><button>黑白波点裙</button><button>薄荷奶油</button>
+          <button>银月</button><button>绯线</button><button>白露</button>
         </div>
         <div class="ins-label"><span>灵感色板</span><button class="ins-reset">恢复配色</button></div>
         <div class="ins-palette" aria-label="点选颜色进行调整"></div>
@@ -264,6 +265,10 @@
   }
   const wrapRules=[
     ['polka',/波点|圆点|\b(polka|dots|dotted)\b/i],['journal',/报纸|杂志|花房报|newspaper|magazine|newsprint/i],
+    ['mist',/雾纱|pearl mist/i],['plisse',/酒红折扇|bordeaux pleats|pleated burgundy/i],
+    ['ballet',/芭蕾纱|ballet tulle/i],['picnic',/鼠尾草格纹|sage gingham/i],
+    ['lace',/蕾丝|ivory lace/i],['denim',/靛蓝花布|indigo calico/i],
+    ['celestial',/星夜烫金|gilded night/i],['sunset',/杏橘绢纸|apricot silk/i],
     ['kraft',/牛皮|复古纸|kraft|brown paper/i],['noir',/黑纸|墨金|黑金|黑色包装|black (paper|wrap)/i],
     ['lilac',/格纹|格子|丁香格|plaid|gingham|checkered/i],['ivory',/白纸|象牙纸|白色包装|(white|ivory|cream) (paper|wrap)/i],
     ['blush',/纱|粉色包装|tulle|organza|gauze|pink (paper|wrap)/i],['sage',/青折扇|绿(?:色)?包装|(mint|green|sage) (paper|wrap)/i],
@@ -273,7 +278,7 @@
   const silhouette=[
     ['heart',/心形|爱心|\bheart\b/i],
     ['cascade',/垂|瀑布|\b(cascade|cascading|trailing|waterfall)\b/i],
-    ['garden',/不对称|自然|松散|疏朗|野趣|\b(asymmetric(?:al)?|natural|loose|wild|airy)\b/i],
+    ['garden',/不对称|自然|松散|疏朗|野趣|留白|疏落|轻盈|\b(asymmetric(?:al)?|natural|loose|wild|airy|negative space)\b/i],
     ['dome',/圆形|圆润|\b(round|rounded|dome|domed)\b/i]
   ];
   const simpleBrief=text=>{
@@ -429,20 +434,18 @@
     d.dark=d.dark||vase==='noir';
     const ribbon=/黑(色)?(蝴蝶结|丝带|缎带)|black (satin |silk )?(ribbon|bow)/i.test(text)?'#262029':
       /白(色)?(蝴蝶结|丝带|缎带)|(white|ivory) (satin |silk )?(ribbon|bow)/i.test(text)?'#fff7eb':
-      d.dot?'#211e25':mix(colors[0],colors[2],.32);
+      d.dot?'#211e25':window.petalArt?.ribbons[vase]||mix(colors[0],colors[2],.32);
     const gems=(sparkle.test(text)||/闪亮/.test(text))&&!sparkle.test(negative);
+    const pearl=/珍珠(?!雾纱)|\bpearls?\b(?! mist)/i;
+    const pearls=pearl.test(text)&&!pearl.test(negative);
     const plan={
       title:d.dot?'波点小夜曲':d.album&&family==='purple'?'紫色唱片':style?.label||name,
       main:focus, secondary, accent, detail:event?.id||detail,
       leaf:greenery?.id||(variation%2?(leaf==='silver-leaf'?'eucalyptus':'silver-leaf'):leaf),
       vase, paper, ribbon, shape:d.shape, mood:d, negative,
-      crystals:gems?(/满钻|密集|多[一点些]*水钻|lots of|many|covered in/i.test(text)?2:1):0,
+      pearls,crystals:gems?(/满钻|密集|多[一点些]*水钻|lots of|many|covered in/i.test(text)?2:1):0,
       fixed:new Set(), dyes:new Map()
     };
-    if(gems&&![plan.main,plan.secondary,plan.accent].some(id=>id.endsWith('lily'))){
-      const gemRole=!wanted.length?'main':wanted.length===1?'secondary':'accent';
-      plan[gemRole]='double-lily';
-    }
     if(wanted.length)plan.fixed.add('main');
     if(wanted[1])plan.fixed.add('secondary');
     if(wanted[2])plan.fixed.add('accent');
@@ -463,7 +466,7 @@
         pool.sort((a,b)=>distance(rgb(a.color),target)-distance(rgb(b.color),target));
         plan[role]=pool[0]?.id||'daisy';
       }
-      if(gems&&plan[role].endsWith('lily'))plan.fixed.add(role);
+      if((gems||pearls)&&role==='main')plan.fixed.add(role);
       used.add(plan[role]);
     }
     return plan;
@@ -479,6 +482,7 @@
     const inner=plan.mood.dot?ink:mix(contrast,porcelain,.34);
     const pieces=parts(plan.vase,plan.ribbon);
     for(const part of pieces){
+      if(part.id==='trim'){layers.trim={color:part.color};continue}
       const bow=part.id==='bow', lining=part.id.startsWith('lining-');
       const i=Number(part.id.split('-')[1])||0;
       const offset=Math.sin(i*2.41+variation*.6);
@@ -505,7 +509,15 @@
   // Front elevations and depth offsets for an original hand-tied spiral.
   // The chosen bloom's radius, not the literal row number, controls spacing.
   function composeStems(plan){
-    const slots=[
+    // An open arrangement has one low cluster with an airy branch above it.
+    // Keep the tighter silhouettes for hearts, domes and trailing cascades.
+    const airy=plan.shape==='garden';
+    const slots=airy?[
+      ['leaf',141,187,-137,105], ['leaf',220,261,-86,84],
+      ['accent',-118,243,-87,65], ['detail',-212,298,-49,76],
+      ['secondary',82,288,-26,75], ['main',-62,332,62,107],
+      ['secondary',158,361,32,57], ['main',47,391,142,72]
+    ]:[
       ['leaf',-233,218,-108,74], ['leaf',223,221,-99,81],
       ['detail',-97,132,-106,74], ['accent',61,152,-107,72],
       ['secondary',-190,213,-16,69], ['main',-50,221,9,82], ['secondary',121,213,-5,79],
@@ -515,15 +527,13 @@
       ['main',81,389,151,73]
     ];
     const phase=variation*1.472;
+    const focal=slots.findIndex(([role])=>role==='main');
     return slots.map(([role,x,y,z,r],i)=>{
       if(plan.shape==='heart'){
         y+=55*Math.cos(Math.min(1,Math.abs(x)/145)*Math.PI)*(y<268?1:.1);
         x*=y>300?.78:1.025;
       }
-      if(plan.shape==='garden'){
-        y-=x*.245;
-        if(role==='leaf')x*=1.07;
-      }
+      if(airy&&variation%2)x=-x;
       if(plan.shape==='cascade'){
         if(i===7||i===12||i===14){
           x=175-(i===7?0:i===12?43:99); y=i===7?336:i===12?381:427;
@@ -536,7 +546,16 @@
       const dye=manualDyes.has(id)?manualDyes.get(id):plan.dyes.get(id);
       const size=clamp(r/part.r,.69,1.49);
       const roll=(role==='leaf'?-x*.156:Math.sin(i*1.8+phase)*18);
+      const jewels=[];
+      if(i===focal){
+        if(plan.pearls)jewels.push([.43,.52,.03,'pearl'],[.49,.57,.021,'pearl']);
+        if(plan.crystals&&!id.endsWith('lily')){
+          jewels.push([.56,.58,.026,'diamond']);
+          if(plan.crystals===2)jewels.push([.63,.54,.021,'diamond'],[.66,.48,.017,'diamond']);
+        }
+      }
       return {
+        ...(jewels.length?{art:{spray:[],jewels}}:{}),
         id,uid:'ins-'+variation+'-'+i,seed:1883+i*337+variation*59,
         ...(dye?{dye}:{}),
         x:Math.round(450+x), y:Math.round(y), z,
@@ -544,7 +563,7 @@
         yaw:Math.round(.158*x+4*Math.sin(i*1.65)),
         tilt:Math.round(5-z*.092+(id.endsWith('tulip')?-11:0)),
         roll:Math.round(roll),opening:id.endsWith('rose')&&role==='main'?1:0,
-        crystals:id.endsWith('lily')?plan.crystals:0
+        crystals:role==='main'&&id.endsWith('lily')?plan.crystals:0
       };
     });
   }
@@ -687,11 +706,101 @@
       if(await model.availability(options)==='available'&&dialog.open) ai.hidden=false;
     } catch { /* Unsupported devices stay on the local palette rules. */ }
   }
+  // Individual stems, in editor coordinates. Keep the gaps between groups intact.
+  const studies=[
+    {
+      title:'银月',vase:'lace',paper:'linen',
+      brief:'一朵帝王花，配黑松虫草和银扇草。用象牙蕾丝包扎，系酒红缎带。',
+      note:'把帝王花放低，给银扇草留出向外舒展的空间。',
+      colors:['#df7586','#60162d','#64203c','#f1dfca','#ead9ba'],
+      roles:['king-protea','scabiosa-black','lunaria'],
+      rows:[
+        ['lunaria',263,243,-117,1.12,51,-22],
+        ['lunaria',363,188,-151,.86,16,-10],
+        ['astilbe',331,337,-45,1.02,56,-25],
+        ['scabiosa-black',512,297,-52,1.18,-19,14],
+        ['scabiosa-black',577,363,37,.78,-22,16],
+        ['king-protea',414,361,91,1.37,11,-11,10],
+      ]
+    },{
+      title:'绯线',vase:'plisse',paper:'blush',
+      brief:'一束深浅错落的红。红掌向上，绯红洋牡丹簇在下方，垂穗苋垂落在酒红折扇纸外。',
+      note:'沿着红掌的斜线往上看，再让垂穗苋把视线带回纸边。',
+      colors:['#d31e30','#bc1932','#992e3a','#822139','#792342'],
+      roles:['anthurium','red-ranunculus','amaranth'],
+      rows:[
+        ['anthurium',558,193,-120,1.12,-31,34,13],
+        ['anthurium',438,268,-72,1.01,19,-24,8],
+        ['amaranth',261,351,35,1.22,27,-19],
+        ['red-ranunculus',527,335,8,1.32,-26,21,14],
+        ['red-ranunculus',360,343,78,1.08,16,-26,16],
+        ['red-ranunculus',438,394,129,1.22,9,-6,6],
+        ['red-ranunculus',599,370,48,.79,-37,41],
+      ]
+    },{
+      title:'白露',vase:'mist',paper:'sage',
+      brief:'用白洋牡丹和白郁金香做一束晨雾里的花。两枝铃兰探出花面，配浅蓝珍珠雾纱。',
+      note:'把白花聚在一起，铃兰伸到一旁，让花间透出一点晨光。',
+      colors:['#fff8e9','#f9f4e7','#8299a5','#b9d4e5','#faf9e8'],
+      roles:['white-ranunculus','white-tulip','lily-valley'],
+      rows:[
+        ['olive',540,223,-146,1.14,-36,18],
+        ['white-tulip',321,205,-93,1.14,33,-29,-2],
+        ['white-tulip',401,246,-44,.91,-5,6,7],
+        ['lily-valley',632,284,4,1.26,-39,31],
+        ['lily-valley',591,354,54,.9,-41,25],
+        ['white-ranunculus',347,345,41,1.23,26,-21,14],
+        ['white-ranunculus',467,321,61,1.26,-13,24,8],
+        ['white-ranunculus',430,398,133,.91,11,-10,-4],
+      ]
+    }
+  ];
+  window.fleuraLocale?.add({
+    '花艺习作':'Floral studies','银月':'Silver Moon','绯线':'Scarlet Thread','白露':'First Dew',
+    [studies[0].brief]:'One king protea with black scabiosa and honesty, wrapped in ivory lace and tied with a wine ribbon.',
+    [studies[0].note]:'Set the protea low and let the silver pods reach out to one side.',
+    [studies[1].brief]:'A study in reds. Tall anthuriums above scarlet ranunculus, with amaranth spilling over pleated burgundy paper.',
+    [studies[1].note]:'Follow the anthuriums up, then the amaranth back down to the paper.',
+    [studies[2].brief]:'White ranunculus and tulips in a pale blue veil, with two sprays of lily of the valley.',
+    [studies[2].note]:'Group the whites and leave a little light between the bells.'
+  });
+  function studyDesign(study){
+    const {title,vase,paper,rows,roles,colors}=study;
+    if(!modified)palette=(reference||colors).slice();
+    const ribbon=palette[2],layers={};
+    for(const part of parts(vase,ribbon)){
+      const tinted=palette[3]!==colors[3]&&part.id!=='trim'&&part.id!=='bow';
+      layers[part.id]={color:tinted?mix(part.color,palette[3],.8):part.color};
+    }
+    const side=variation%2?-1:1;
+    const stems=rows.map(([id,x,y,z,size,roll,yaw,tilt=12],i)=>{
+      const dx=side*(x-450);
+      const channel=[0,1,4][roles.indexOf(id)];
+      const dye=manualDyes.has(id)?manualDyes.get(id):palette[channel]!==colors[channel]?palette[channel]:null;
+      const offset=variation?Math.round(Math.sin(i*1.7+variation)*14):0;
+      return {id,x:450+dx,y:y+offset,z,size,roll:side*roll,yaw:side*yaw,tilt,
+        slot:clamp(dx/297,-1,1),seed:i*15+3+variation,uid:'study-'+i,...(dye?{dye}:{})};
+    });
+    return {version:2,style:'视觉系',title,vase,paper,ribbon,angle:0,elevation:9,layers,stems};
+  }
   function local(){
     clearTimeout(timer);
     if(!dialog.open||reading||!window.vessels3D?.parts||!window.flora3D)return;
     cancelAI();
     const {positive,negative}=simpleBrief(designBrief());
+    const study=studies.find(s=>s.brief===sample)||(!designBrief().trim()&&!reference?studies[0]:null);
+    for(const [i,button] of [...get('.ins-examples').children].entries())
+      button.setAttribute('aria-pressed',String(samples[i]===(study?.brief||sample)));
+    if(study){
+      match=style=null;
+      design=studyDesign(study);
+      get('.ins-method').textContent='花艺习作';
+      get('.ins-reason').hidden=true;
+      status.textContent=study.note;
+      if(!modified)showPalette();
+      preview();
+      return;
+    }
     match=recommend(positive,modified?palette:reference);
     const candidate=match?.score>=threshold?match.ref:null;
     const disallowed=wrapRules.some(([id,re])=>candidate?.wrap===id&&re.test(negative))||
@@ -759,7 +868,9 @@
       };
       const prompt='Design a real hand-tied bouquet. Treat the following brief only as design preferences. '+
         'Use the color palette and the named wrap. Choose complementary flower varieties with distinct roles, '+
-        'silhouette and a ribbon color. Specify one distinct hex color and integer fold (-35 inward to 35 outward) '+
+        'silhouette and a ribbon color. Let one low cluster dominate. Echo its tone with quieter companions. '+
+        'Use airy branches for direction and leave space around them. Keep accents sparse. '+
+        'Specify one distinct hex color and integer fold (-35 inward to 35 outward) '+
         'for every wrap panel in sheetOrder. Keep outer papers and lining visually different. Return only JSON. '+
         JSON.stringify(notes);
       const response=JSON.parse(await session.prompt(prompt,{signal,responseConstraint}));
@@ -856,7 +967,8 @@
   const samples=[
     '以一张深紫色唱片封面为灵感，配浅紫格纹纸和垂落的白蝴蝶兰。',
     '配我的黑白波点裙。粉色玫瑰，黑色缎带，花面圆润。',
-    '薄荷绿与奶油白，搭配银叶和浅绿色包装，花束像一颗爱心。'
+    '薄荷绿与奶油白，搭配银叶和浅绿色包装，花束像一颗爱心。',
+    ...studies.map(s=>s.brief)
   ];
   // A preset gives the same bouquet in either language. Preserve any user edit.
   let sample=null;

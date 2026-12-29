@@ -9,8 +9,9 @@
   const ceramicFor=id=>window.vessels3D.items.find(item=>item.id===id&&item.kind==='花器');
   const heights = {moon:332,celadon:395,jade:360,plum:361,bowl:198,goblet:295};
   const knots = {ivory:.597,blush:.593,kraft:.58,journal:.60,sage:.607,noir:.612,
-    lilac:.58,polka:.566,periwinkle:.583,'snow-lace':.53};
-  const sprigs = /^(eucalyptus|olive|fern|gold-fern|grass|pine|silver-leaf|white-feather|white-mist|berries|gypsophila|gladiolus|lavender|delphinium|white-stock)$/;
+    lilac:.58,polka:.566,periwinkle:.583,'snow-lace':.53,
+    plisse:.615,mist:.615,picnic:.615,ballet:.615,denim:.615,celestial:.615,lace:.615,sunset:.615};
+  const sprigs = /^(eucalyptus|olive|fern|gold-fern|grass|pine|silver-leaf|white-feather|white-mist|berries|gypsophila|gladiolus|lavender|delphinium|white-stock|chamomile|mimosa|lily-valley|astilbe|lunaria|amaranth)$/;
   const surface = (w,h=w) => {
     const result=document.createElement('canvas');
     result.width=w; result.height=h;
@@ -126,37 +127,60 @@
     return {vase:id,split,w,y,h:split?782:698,cy:split?331:276,rx:w*.43,ry:split?204:196,limit:split?580:497};
   }
 
-  // On the photographic wraps, the satin is part of the original support.
-  // Preserve the stem ends and upper paper when changing its color.
-  function fabric(img,data,frame) {
-    const ribbon=data.layers?.bow?.color||data.ribbon;
-    const outer=data.layers?.['paper-1']?.color;
-    if(!valid(ribbon)&&!valid(outer))return img;
-    const w=img.width,h=img.height,canvas=surface(w,h),c=canvas.getContext('2d',{willReadFrequently:true});
-    c.drawImage(img,0,0);
-    const original=c.getImageData(0,0,w,h),pixels=original.data;
-    const sample=color=>{
-      c.clearRect(0,0,w,h);
-      c.drawImage(tint(img,color),0,0);
-      return c.getImageData(0,0,w,h).data;
-    };
-    const satin=sample(ribbon),paper=valid(outer)?sample(outer):null;
-    const knot=knots[frame.vase];
-    for(let i=0;i<pixels.length;i+=4){
-      if(!pixels[i+3])continue;
-      const y=Math.floor(i/4/w)/h-knot,x=Math.abs((i/4%w)/w-.5);
-      const start=clamp((y+.13)/.08,0,1);
-      const center=clamp((x-y*.36+.061)/.058,0,1);
-      const tails=clamp((x-.095)/.06,0,1);
-      const t=start*Math.max(tails,center);
-      const sheet=paper ? .65*(1-t)*clamp((.18-y)*8,0,1) : 0;
-      for(let j=0;j<3;j++){
-        const k=i+j;
-        if(sheet)pixels[k]+=(paper[k]-pixels[k])*sheet;
-        pixels[k]+=(satin[k]-pixels[k])*t;
-      }
+  // A flat support is a single photograph. Register the loops and tails
+  // separately from the paper so a dark bow on lace can be dyed by itself.
+  // All coordinates here refer to the same 220 x 320 front elevation.
+  const bowPose={
+    ivory:[110,190,1.27],blush:[107,190,1.24],kraft:[110,187,1.35],journal:[108,190,1.5],
+    sage:[109,191,1.34],noir:[105,191,1.54],lilac:[105,189,1.33],polka:[106,184,1.42,42],
+    periwinkle:[106,188,1.3],'snow-lace':[111,165],
+    plisse:[110,196],mist:[110,196,1.07],picnic:[110,194,1.03],ballet:[110,192,1.02],
+    denim:[111,191],celestial:[109,192,1.04],lace:[110,191],sunset:[110,190]
+  };
+  const fabrics=new WeakMap();
+  function fabric(img,data){
+    const {vase,layers}=data,pose=bowPose[vase];
+    if(!pose)return img;
+    const originalRibbon=window.petalArt?.ribbons[vase];
+    const ribbon=layers?.bow?.color||data.ribbon;
+    const paper=layers?.['paper-1']?.color;
+    const satin=valid(ribbon)&&ribbon.toLowerCase()!==originalRibbon&&
+      (layers?.bow?.color||ribbon.toLowerCase()!=='#af3d48');
+    const dyed=valid(paper)&&paper.toLowerCase()!==vessels3D.items.find(item=>item.id===vase)?.color;
+    if(!satin&&!dyed)return img;
+    const key=[vase,ribbon,paper].join('/');
+    const last=fabrics.get(img);
+    if(last?.key===key)return last.image;
+    const [x,y,scale=1,loopHeight=30]=pose,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+    const mask=surface(220,320),m=mask.getContext('2d');
+    m.translate(x,y);
+    if('filter' in m)m.filter='blur(1px)';
+    const satinPath=vase==='snow-lace'
+      ? 'M-1 -9 L8 -9 C32 -39 52 -56 61 -28 L53 32 L40 22 C75 55 92 99 104 162 L23 162 C28 82 15 40 6 11 L-1 10 Z'
+      : originalRibbon
+      ? 'M-1 -10 L7 -10 C21 -10 24 -28 46 -26 L57 -18 L55 11 L18 13 C36 32 52 82 61 122 L37 130 C30 92 20 44 4 10 L-1 10 Z'
+      : 'M-1 -10 L7 -10 Q25 -'+loopHeight+' 40 -'+loopHeight+' L76 -33 L96 160 L20 160 C34 84 25 50 5 11 L-1 10 Z';
+    for(const dir of [1,-1]){
+      m.save();m.scale(dir*scale,1);
+      m.fill(new Path2D(satinPath));m.restore();
     }
-    c.putImageData(original,0,0);
+    const canvas=surface(w,h),c=canvas.getContext('2d');
+    // Measure the midtones independently on each material. Calibrating
+    // both against the whole image loses every fold on a pale ribbon.
+    for(const [isBow,color] of [[false,dyed&&paper],[true,satin&&ribbon]]){
+      const part=surface(w,h),p=part.getContext('2d');
+      p.drawImage(img,0,0);
+      p.globalCompositeOperation=isBow?'destination-in':'destination-out';
+      p.drawImage(mask,0,0,w,h);
+      c.globalCompositeOperation='lighter';
+      c.drawImage(color?flowerDye.tint(part,color,true):part,0,0);
+    }
+    if(!originalRibbon&&dyed){
+      // Keep the exposed cut ends on the original photographic papers.
+      c.beginPath();c.rect(w*.4,Math.ceil(h*.91),w*.2,h*.09);c.clip();
+      c.globalCompositeOperation='copy';c.drawImage(img,0,0);
+    }
+    fabrics.set(img,{key,image:canvas});
     return canvas;
   }
 
@@ -195,7 +219,7 @@
       place(holder,500,y+h/2,w,h);
       layers.push([ceramicFor(vase).name,500,y+h*.54,w*.46]);
     }else{
-      const paper=split?tint(holder,data.layers?.['paper-1']?.color):fabric(holder,data,frame);
+      const paper=split?tint(holder,data.layers?.['paper-1']?.color):fabric(holder,data);
       place(paper,500,y+h/2,w,h);
       layers.push([window.vessels3D.items.find(e=>e.id===vase).name,500,y+h*.48,w*.36]);
     }
@@ -341,49 +365,96 @@
     return layers;
   }
 
-  // Print the assembled plate in one pass so the same ink, light and
-  // paper grain extend from petal to leaf to glaze. Leave the alpha
-  // channel unpainted, including the spaces between the fine sprays.
+  // Relight the actual 3D surface only while printing. The dye and spray
+  // shaders still set the pigment. Closed buds and gems have no blade UVs.
+  function printLight(scene){
+    const lights=new Map(),materials=new Map(),originals=new Map();
+    scene.traverse(obj=>{
+      if(obj.isHemisphereLight||obj.isDirectionalLight){
+        lights.set(obj,obj.intensity);
+        // Keep the key's direction and shadow map. Lower the flat fill and
+        // let more light filter in from behind the bouquet.
+        obj.intensity*=obj.isHemisphereLight ? .62 : obj.castShadow ? 1.21 : 1.65;
+      }
+      if(!obj.isMesh||!obj.geometry.attributes.petalUV||!obj.material.isMeshStandardMaterial)return;
+      const base=obj.material;
+      if(!materials.has(base)){
+        const material=base.clone();
+        material.customProgramCacheKey=()=>base.customProgramCacheKey()+'-petal-print';
+        material.onBeforeCompile=(shader,renderer)=>{
+          base.onBeforeCompile(shader,renderer);
+          shader.vertexShader='attribute vec2 petalUV; varying vec2 blade; varying float sky;\n'+
+            shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n blade=petalUV; sky=dot(normalize((modelViewMatrix*vec4(position,0.)).xy+vec2(.001)),vec2(.62,.78));');
+          shader.fragmentShader='varying vec2 blade; varying float sky;\n'+
+            shader.fragmentShader.replace('#include <opaque_fragment>',`
+              // Pigment transmits at the thin tips and curled sides. Light
+              // the folds in view space, so turning a bloom changes the rim.
+              float tip=smoothstep(.08,.96,blade.y);
+              float border=min(min(blade.x,1.-blade.x),1.-blade.y);
+              float thin=exp2(-border*19.)*smoothstep(.02,.34,blade.y);
+              float graze=pow(1.-clamp(normal.z,0.,1.),2.);
+              float sideLight=smoothstep(-.65,.94,dot(normal.xy,vec2(.67,.74)));
+              float petalLight=(.32+sideLight)*(.12*tip+.26*thin+.19*graze*tip) + .19*tip*smoothstep(.1,1.,sky);
+              // Subtle silk grain runs along the petal. Fade it out below
+              // a pixel, especially on distant clusters of small flowers.
+              float phase=blade.x*142.+3.*sin(13.*blade.x+4.*blade.y);
+              float silk=(sin(phase)+.56*sin(phase*1.69))*(1.-smoothstep(.7,2.6,fwidth(phase)));
+              vec3 pigment=sqrt(max(diffuseColor.rgb,vec3(0.)));
+              outgoingLight*=.84+.24*tip+.083*silk*tip;
+              outgoingLight+=pigment*vec3(1.,.84,.76)*petalLight;
+              // A soft shoulder keeps bright folds visible on pale petals.
+              vec3 high=max(outgoingLight-.72,vec3(0.));
+              outgoingLight-=high*high/(high+.28);
+              #include <opaque_fragment>`);
+        };
+        materials.set(base,material);
+      }
+      originals.set(obj,base);
+      obj.material=materials.get(base);
+    });
+    return ()=>{
+      for(const [obj,base] of originals)obj.material=base;
+      for(const [obj,intensity] of lights)obj.intensity=intensity;
+      for(const material of materials.values())material.dispose();
+    };
+  }
+
+  // A small, alpha-weighted light map gives both photos and 3D prints a
+  // soft reflected light inside the silhouette. Do not paint any new alpha,
+  // even between fine stems or over the ground shadow.
   function print(ctx,size){
-    const sheet=ctx.getImageData(0,0,size,size), ink=sheet.data;
-    const pixels=ink.slice();
+    const sheet=ctx.getImageData(0,0,size,size),ink=sheet.data;
+    const small=surface(Math.ceil(size/16)),soft=surface(size);
+    const down=small.getContext('2d'),up=soft.getContext('2d',{willReadFrequently:true});
+    down.imageSmoothingQuality='high';
+    down.drawImage(ctx.canvas,0,0,small.width,small.height);
+    up.drawImage(small,0,0,size,size);
+    const light=up.getImageData(0,0,size,size).data;
+    small.width=soft.width=0;
     let seed=701;
-    function grain(){
-      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
-      return seed/4294967296-.5;
-    }
     const stride=size*4;
-    // Nearby colours share a wash. Respect the silhouette and intentional
-    // colour boundaries between individual petals.
-    const offsets=[-12,12,-stride*3,stride*3,-stride*2-8,-stride*2+8,stride*2-8,stride*2+8];
-    const tooth=Float32Array.from({length:128*128},grain);
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
       const i=(y*size+x)*4;
-      // Sample by position even when different decoders round a fine edge
-      // to transparent, so its grain still matches everywhere else.
-      const speckle=grain();
-      if(!pixels[i+3])continue;
-      const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
-      let cr=0,cg=0,cb=0,weight=3,slope=0;
-      for(let k=0;k<8;k++){
-        const j=i+offsets[k];
-        if(!pixels[j+3])continue;
-        const dr=pixels[j]-r,dg=pixels[j+1]-g,db=pixels[j+2]-b;
-        const amount=Math.max(0,1-(Math.abs(dr)+Math.abs(dg)+Math.abs(db))/165);
-        cr+=dr*amount;cg+=dg*amount;cb+=db*amount;weight+=amount;
-        slope+=.30*dr+.55*dg+.15*db;
-      }
-      const red=r+cr/weight,green=g+cg/weight,blue=b+cb/weight;
-      const light=.30*red+.55*green+.15*blue;
-      // Raised brush edges, warm ivory lights, cool mulberry shadows.
-      const depth=light/255;
-      const edge=clamp(-slope*.040,-20,15);
-      const texture=speckle*18+tooth[((y>>2)%128)*128+((x>>2)%128)]*8;
-      const band=Math.round((light+texture*.26)/21)*21-light;
-      const wash=light*.91+13+edge+band*.61+texture;
-      ink[i]=wash+(red-light)*.88+7;
-      ink[i+1]=wash+(green-light)*.87-1;
-      ink[i+2]=wash+(blue-light)*.83+8-depth*22;
+      // Anchor the fine grain in the paper, independent of edge rounding.
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      if(!ink[i+3])continue;
+      const r=ink[i],g=ink[i+1],b=ink[i+2];
+      const lum=.27*r+.6*g+.13*b;
+      const local=.27*light[i]+.6*light[i+1]+.13*light[i+2];
+      const relief=clamp((lum-local)/64,-1,1);
+      const a=light[i+3]/255;
+      const dx=x<6||x>=size-6?0:light[i-24+3]-light[i+24+3];
+      const dy=y<6||y>=size-6?0:light[i+6*stride+3]-light[i-6*stride+3];
+      const rim=clamp((.66*dx+.75*dy)/200,0,1)*(1-a);
+      const scatter=rim*(.25+.75*lum/255);
+      const gain=.105*relief*a+.065*(lum/255-.5);
+      const texture=(seed/4294967296-.5)*6;
+      // Taper positive exposure toward white, keeping satin highlights.
+      const headroom=1-Math.max(r,g,b)/255;
+      const exposure=1+(gain>0?gain*Math.min(1,headroom*4):gain);
+      ink[i]=r*exposure+scatter*(255-r)*.56+texture;
+      ink[i+1]=g*exposure+scatter*(250-g)*.44+texture;
+      ink[i+2]=b*exposure+scatter*(242-b)*.36+texture;
     }
     ctx.putImageData(sheet,0,0);
   }
@@ -415,7 +486,7 @@
         printModel=readerView.printModel;
       }catch{readerView=null}
     }
-    if(model&&printModel)printModel(canvas,convert?state:null);
+    if(model&&printModel)printModel(canvas,convert?state:null,printLight);
     else{
       // The front-view photo layer already handles yaw, tilt, depth sorting,
       // individual stalk sockets and transparency, including on non-WebGL devices.
@@ -481,7 +552,8 @@
         const base=()=>load('heads/'+p.f.id);
         const image=p.sprite&&/^[a-z0-9-]+$/.test(p.sprite)?
           await load('specimens/'+p.sprite).catch(base):await base();
-        p.image=tint(image,p.f.dye);
+        const dyed=tint(image,p.f.dye);
+        p.image=window.petalArt?.image(dyed,p.f)??dyed;
       }),
       load(frame.split?'bindings/sample-0':'supports/'+frame.vase).then(i=>materials.holder=frame.ceramic?flowerDye.vesselImage(i,data.vaseDye):i),
       frame.split&&load('bindings/sample-0-front').then(i=>materials.front=i),
@@ -497,4 +569,5 @@
     return canvas.toDataURL('image/png');
   };
   window.localWrap.project=project;
+  window.localWrap.fabric=fabric;
 })();

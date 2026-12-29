@@ -27,6 +27,10 @@
       ['sage', '青折扇', '#aac1ac'], ['noir', '墨金纸', '#39363a'],
       ['lilac', '丁香格', '#d5c3e3'], ['polka', '黑白波点', '#fffdf7'],
       ['periwinkle', '雾蓝纸', '#b9cefa'], ['snow-lace', '雪纹纸', '#fffdfa'],
+      ['plisse', '酒红折扇', '#731c36'], ['mist', '珍珠雾纱', '#a6cbe7'],
+      ['picnic', '鼠尾草格纹', '#739472'], ['ballet', '芭蕾纱', '#f6bcca'],
+      ['denim', '靛蓝花布', '#233c70'], ['celestial', '星夜烫金', '#152046'],
+      ['lace', '象牙蕾丝', '#fff5e7'], ['sunset', '杏橘绢纸', '#d66b36'],
     ].map(([id, name, color]) => ({ id, name, color, kind: '包装', mouthY: tie, rx: 15 })),
   ];
 
@@ -72,6 +76,84 @@
     return { patch, finish };
   }
 
+  // A monochrome tile stores the amount of printed ink. The paper underneath
+  // stays independently dyeable, including the dark ground of the calico.
+  const inks = { picnic: '#fff9de', denim: '#fff4db', celestial: '#ffcf72' };
+  function printFabric(ctx, type, size) {
+    ctx.save();
+    ctx.scale(size / 384, size / 384);
+    if (inks[type]) {
+      ctx.fillStyle = '#101010';
+      ctx.fillRect(0, 0, 384, 384);
+      ctx.fillStyle = ctx.strokeStyle = '#fff';
+    }
+    if (type === 'picnic') {
+      ctx.globalAlpha = .68;
+      for (let i = 0; i < 384; i += 48) {
+        ctx.fillRect(i, 0, 24, 384);
+        ctx.fillRect(0, i, 384, 24);
+      }
+    }
+    if (type === 'denim' || type === 'lace') {
+      const lace = type === 'lace';
+      // Stagger flower stamps by half a repeat, crossing both tile seams.
+      for (let row = 0; row <= 4; row++) for (let col = 0; col <= 4; col++) {
+        ctx.save();
+        ctx.translate(col * 96 + (row % 2) * 48, row * 96);
+        ctx.rotate(row % 2 ? .2 : -.2);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#d8cbc0';
+        if (lace) ctx.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 6; i++) {
+          ctx.rotate(PI / 3);
+          ctx.beginPath();
+          ctx.ellipse(0, 17, 5.8, 9.8, 0, 0, TAU);
+          if (lace) {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.stroke();
+            ctx.globalCompositeOperation = 'destination-out';
+          }
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(0, 36, 2.6, 4.2, .5, 0, TAU);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.4, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    if (type === 'celestial') {
+      const star = (x, y, r) => {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const d = i % 2 ? r * .26 : r;
+          ctx.lineTo(x + d * cos(i * PI / 4), y + d * sin(i * PI / 4));
+        }
+        ctx.fill();
+      };
+      for (const chain of [[[22, 98], [77, 121], [108, 52], [162, 64], [202, 18]],
+        [[159, 251], [229, 310], [288, 234], [343, 267], [357, 189]]]) {
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const [x,y] of chain) ctx.lineTo(x,y);
+        ctx.stroke();
+        for (const [x,y] of chain) star(x,y,15);
+      }
+      for (let i = 0; i < 83; i++) {
+        const x = (i * 97 + 39) % 384, y = (i * i * 27 + 13 * i + 11) % 384;
+        if (i % 9 === 0) star(x, y, 11);
+        else {
+          ctx.beginPath();
+          ctx.arc(x, y, 1 + i % 3, 0, TAU);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   function grain(type) {
     const canvas = document.createElement('canvas');
     const painted = type === 'jade' || type === 'plum' || !!glazes[type];
@@ -83,6 +165,7 @@
     if (type === 'jade') lotusGlaze(ctx, size);
     if (type === 'plum') plumGlaze(ctx, size);
     if (glazes[type]) paintSprigs(ctx, size, type);
+    if (inks[type] || type === 'lace') printFabric(ctx, type, size);
     if (type === 'brass') {
       const glow = ctx.createLinearGradient(0, 0, size, 0);
       ['#928875','#feead1','#a4977d','#c4a07c','#fff5dc','#998774','#ffeed2','#928875']
@@ -651,10 +734,26 @@
     polka:   [6, 1.36, .88, 57, 97, '#28272b', '#17171b'],
     periwinkle: [6, 1.48, .94, 71, 104, '#8ca5e3'],
     'snow-lace': [6, 1.56, 1.13, 58, 146, '#fffefa'],
+    plisse: [5, 1.14, 1.02, 34, 112, '#ac4958', '#f9dcaa'],
+    mist: [4, 1.58, .92, 93, 129, '#e1edf7', '#f3f8ff'],
+    picnic: [4, 1.39, .95, 22, 79, '#fff1be', '#fbf4de'],
+    ballet: [7, 1.46, 1.03, 32, 110, '#ffe8e6', '#fce0df'],
+    denim: [5, 1.28, .87, 56, 91, '#9eb0c9', '#fff2da'],
+    celestial: [5, 1.43, .91, 84, 111, '#56618b', '#ffce78'],
+    lace: [6, 1.26, .96, 38, 118, '#e9cdb0', '#fff7e6'],
+    sunset: [7, 1.3, .94, 52, 85, '#ffc295', '#ffd9b1'],
   };
 
-  const smoothPaper = id => ['journal', 'kraft', 'periwinkle'].includes(id);
-  const defaultRibbon = id => id === 'polka' ? '#302833' : id === 'snow-lace' ? '#fff4df' : '#992138';
+  // Each fastening can be moved, recolored or removed separately from the bow.
+  const trims = {
+    plisse: ['流苏', '#efc18b'], mist: ['珠链', '#f3f8ff'],
+    picnic: ['花扣', '#ffedba'], ballet: ['珠链', '#fff6df'],
+    denim: ['花扣', '#fff6e6'], celestial: ['星坠', '#ffd37a'],
+    lace: ['珠链', '#fff8e9'], sunset: ['流苏', '#eba965'],
+  };
+  const smoothPaper = id => ['journal', 'kraft', 'periwinkle', 'mist', 'picnic', 'celestial'].includes(id);
+  const defaultRibbon = id => window.petalArt?.ribbons[id] ||
+    (id === 'polka' ? '#302833' : id === 'snow-lace' ? '#fff4df' : '#992138');
   const validColor = value => /^#[0-9a-f]{6}$/i.test(value);
   function direction(id, k, inner) {
     const count = folds[id][0] + (inner ? 2 : 0);
@@ -682,6 +781,7 @@
       { id: 'pearls', name: '双串珍珠', color: '#fff8ee' },
       { id: 'butterfly', name: '白蝶饰', color: '#fffdfa' }
     );
+    if (trims[id]) layers.push({ id: 'trim', name: trims[id][0], color: trims[id][1] });
     layers.push({ id: 'bow', name: '缎带', color: validColor(ribbon) ? ribbon : defaultRibbon(id) });
     return layers;
   }
@@ -703,19 +803,35 @@
     };
     const snow = id === 'snow-lace';
     if (snow) Object.assign(surface, { bumpMap: surface.map, bumpScale: .9 });
-    const pleated = id === 'sage';
-    const round = id === 'blush' || id === 'lilac';
+    const tulle = id === 'ballet', mist = id === 'mist', lace = id === 'lace';
+    if (lace) Object.assign(surface, { alphaTest: .55, bumpMap: surface.map, bumpScale: .42 });
+    if (mist || tulle) Object.assign(surface, {
+      transparent: true, opacity: mist ? .6 : .56, depthWrite: false, roughness: mist ? .34 : .72,
+    });
+    if (inks[id]) {
+      surface.onBeforeCompile = shader => {
+        shader.uniforms.printInk = { value: new T.Color(inks[id]) };
+        shader.fragmentShader = 'uniform vec3 printInk;\n' + shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          'diffuseColor.rgb = mix(diffuseColor.rgb, printInk, texture2D(map, vMapUv).r);'
+        );
+      };
+      if (id === 'celestial') Object.assign(surface, { metalnessMap: surface.map, metalness: .32, roughness: .5 });
+    }
+    const knife = id === 'plisse', pleated = id === 'sage' || knife;
+    const round = ['blush', 'lilac', 'picnic', 'ballet', 'lace', 'sunset', 'plisse'].includes(id);
     const smooth = smoothPaper(id);
-    const n = pleated || snow ? 52 : 32;
+    const repeat = { denim: 119, lace: 123, picnic: 155, celestial: 166 }[id];
+    const n = knife || tulle || lace || id === 'picnic' ? 64 : pleated || snow ? 52 : 32;
 
     function sheet(k, inner) {
       const joint = pivot(group, (inner ? 'lining-' : 'paper-') + (k + 1));
-      const tissue = snow ? { transparent: true, opacity: .71, depthWrite: false } : {};
+      const tissue = snow || tulle || mist ? { transparent: true, opacity: .71, depthWrite: false } : {};
       const layer = inner ? batch(joint, 'Tissue', tissue) : batch(joint, 'Folded paper', surface);
       const panels = inner ? count + 2 : count;
       const center = direction(id, k, inner);
       const half = PI * (inner ? 1.25 : overlap) / panels;
-      const bias = .2 * sin(17 * k + (inner ? .7 : 0));
+      const bias = (mist ? .46 : .2) * sin(17 * k + (inner ? .7 : 0));
       let creases = [];
       function shape(u, v, side, border = 0) {
         const s = 2 * u - 1;
@@ -724,17 +840,22 @@
         const peak = round ? 1 - corner * corner : 1 - corner;
         const front = pow(Math.max(0, cos(angle)), 3);
         const depth = 1 - cos(angle);
+        const scallop = lace || (inner && id === 'picnic') ? 13 * abs(sin(8 * PI * u))
+          : id === 'sunset' ? 19 * abs(sin(3 * PI * u)) : tulle ? 8 * sin(46 * u + k) : 0;
         const top = 306 + 23 * depth - (smooth ? 26 : 49) * front + (inner ? 32 : 0)
           + (inner ? point * .79 : point) * peak + 11 * sin(k * 7.47)
+          + scallop + (mist ? 28 * sin(2.1 * k + .4) : 0)
           + (id === 'periwinkle' && !inner ? 18 : 0)
           + (snow ? 76 + (inner ? 27 + 11 * sin(29*u+k) : 0) : 0);
         const bottom = tie - hem * (.78 + .12 * sin(13 * k) + .13 * s + .27 * peak);
         const y = tie + ((side > 0 ? top : bottom) - tie) * v - border;
         const h = abs(y - tie);
         const fold = snow && inner ? 1.65 * sin(38*u + k + v) + .49 * cos(67*u + k)
+          : knife ? 1 - 2 * abs(2 * ((u * 8) % 1) - 1)
+          : tulle ? 1.2 * sin(45 * u + k + 1.3 * v) + .67 * cos(86 * u + k)
           : pleated ? 1 - 2 * abs(2 * ((u * 13) % 1) - 1)
           : sin(5.2 * s + .6 * v + k) + .44 * sin(12 * s + k * 7);
-        const pleat = (inner ? 6.4 : smooth ? 5.2 : pleated ? 5.8 : 8.5) * fold;
+        const pleat = (knife ? 10.4 : inner ? 6.4 : smooth ? 5.2 : pleated ? 5.8 : 8.5) * fold;
         const theta = angle + side * (.16 * (1 - v) + .035 * sin(4 * v + k)) * Math.min(1, 8 * v);
         const width = side > 0 ? flare - (inner ? .157 : 0) : .55;
         const gather = 1 - Math.exp(-h / 20);
@@ -747,6 +868,7 @@
           if (!inner && warp < 0) warp /= 1 - warp / (1.5 + .098 * h);
         }
         const radius = (inner ? 15.5 : 20) + (h - 16 * gather) * width + warp;
+        const r = radius + (tulle ? 23 * v ** 4 * (side > 0 ? 1 : .55) : 0);
         const shade = (.42 + .58 * gather) * (1 + .09 * fold + .125 * crease * (1 - v)
           - .24 * Math.max(0, -s)) * (inner ? .64 + .12 * v : .98 + .04 * cos(12 * k))
           * (side < 0 ? .65 + .18 * v : 1);
@@ -754,9 +876,9 @@
         // An oblique crease crosses the sheet, following its different heights.
         const length = side > 0 ? top - tie : tie - bottom;
         creases.push(length * (.49 + .13 * s), length * .34, Math.atan(width));
-        return [radius * sin(theta), y, radius * cos(theta), shade,
-          .5 + (text ? theta * 3 / TAU : (angle - center) * radius / 195),
-          (y - 165) / (text ? 243 : 202)];
+        return [r * sin(theta), y, r * cos(theta), shade,
+          .5 + (text ? theta * 3 / TAU : (angle - center) * (repeat ? 20 + h * width : radius) / (repeat || 195)),
+          (y - 165) / (text ? 243 : repeat || 202)];
       }
       layer.patch(n, 16, (u,v) => shape(u, v, 1));
       if (!inner) layer.patch(n, 9, (u,v) => shape(u, 1 - v, -1));
@@ -765,7 +887,7 @@
         const trim = batch(joint, 'Edge', { roughness: .43, metalness: .21 });
         creases = [];
         trim.patch(n, 1, (u,v) => {
-          const p = shape(u, 1, 1, 1.4 * (1 - v));
+          const p = shape(u, 1, 1, (knife || id === 'celestial' ? 3.1 : 1.4) * (1 - v));
           p[0] *= 1.004;
           p[2] *= 1.004;
           return p;
@@ -776,6 +898,7 @@
     for (let i = 0; i < count; i++) sheet(i, false);
     for (let i = 0; i < count + 2; i++) sheet(i, true);
     if (snow) foamWrap(group, surface);
+    if (trims[id]) fastening(pivot(group, 'trim'), id);
   }
 
   // The hourglass stand stays in place when the lesson hides the individual
@@ -848,11 +971,64 @@
     deformations.set(butterfly.finish(), { wings: true });
   }
 
+  // Fastenings sit on the forward face of the knot, with the hanging parts
+  // clearing the paper hem. They follow the same curl control as the ribbon.
+  function fastening(group, id) {
+    const star = id === 'celestial', tassels = id === 'plisse' || id === 'sunset';
+    const trim = batch(group, 'Bow ornament', { roughness: .29, metalness: star || tassels ? .42 : .09 });
+    const bead = (x,y,z,r) => trim.patch(12, 8, (u,v) => [
+      x + r * cos(TAU*u) * sin(PI*v), y - r * cos(PI*v),
+      z + r * sin(TAU*u) * sin(PI*v), .8 + .29*v,
+    ]);
+    if (id === 'picnic' || id === 'denim') {
+      const petals = id === 'denim' ? 6 : 9;
+      for (let i = 0; i < petals; i++) {
+        const a = i * TAU / petals;
+        trim.patch(10, 8, (u,v) => {
+          const d = 3 + 16 * v, w = 39 / petals * sin(TAU * u) * sin(PI * v);
+          return [d * cos(a) - w * sin(a), tie + d * sin(a) + w * cos(a),
+            54 + 6 * v * v + 3 * cos(TAU * u) * sin(PI * v), .52 + .62 * v];
+        });
+      }
+      bead(0, tie, 55, 6);
+    } else {
+      for (const side of [-1, 1]) {
+        const length = (star || tassels ? 69 : id === 'ballet' ? 111 : 126) + side * 13;
+        const path = t => [side * (6 + 13 * t + 16 * sin(PI * .8 * t)), tie - length * t,
+          48 + .45 * length * t + 15 * sin(PI * t)];
+        trim.patch(7, 24, (u,t) => {
+          const [x,y,z] = path(t);
+          return [x + 1.1 * cos(u * TAU), y, z + 1.1 * sin(u * TAU)];
+        });
+        const [x,y,z] = path(1);
+        if (star) {
+          const radius = side < 0 ? 11 : 17;
+          trim.patch(10, 1, (u,t,i) => {
+            const d = t * radius * (i % 2 ? .44 : 1);
+            return [x + d * sin(TAU * u), y - radius + d * cos(TAU * u), z + (1 - t) * 6,
+              .74 + t * (i % 2 ? -.23 : .54)];
+          });
+        } else if (tassels) {
+          bead(x,y,z,6);
+          trim.patch(64, 10, (u,t) => {
+            const r = 4 + 6 * t + 1.5 * cos(32 * PI * u);
+            return [x + r * sin(TAU*u) + side * 8 * t * t, y - t * (41 + 3 * sin(87*u)),
+              z + r * cos(TAU*u) + 13*t, .85 + .21 * cos(32 * PI * u)];
+          });
+        } else {
+          const n = id === 'mist' ? 6 : Math.round(length / 8);
+          for (let j = 1; j <= n; j++) bead(...path(j / n), j === n ? 5.7 : 3.7);
+        }
+      }
+    }
+    deformations.set(trim.finish(), { ribbon: true });
+  }
+
   function bow(group, id) {
     const color = '#ffffff';
     const satin = batch(group, 'Satin', { roughness: .41, metalness: .09 });
-    const light = id === 'kraft' || id === 'journal';
-    const broad = id === 'blush' || id === 'lilac';
+    const light = id === 'kraft' || id === 'journal' || id === 'mist' || id === 'picnic';
+    const broad = id === 'blush' || id === 'lilac' || id === 'ballet' || id === 'sunset';
     satin.patch(64, 8, (u,v) => {
       const a = TAU * u, r = 25.8 + 4.2 * abs(v - .5) + .7 * sin(v * 14 + a);
       return [r * sin(a), tie + (v - .5) * 21 + 2 * sin(3 * a), r * cos(a), .85 + .15 * sin(v * PI)];
@@ -883,8 +1059,13 @@
     strip([[0,0,34],[38,28,43],[69,40,57],[80,25,74],[54,4,70],[0,-2,42]], true, -1);
     // Rest the tails outside the flared hem even on the unscaled wrapping.
     // Keep their roots buried in the same knot as the loops.
-    strip([[2,0,33],[33,-25,55],[80,-59,71],[97,-95,82],[116,-131,62]], false, 1);
-    strip([[2,0,33],[34,-22,51],[72,-65,78],[99,-108,83],[115,-151,51]], false, -1);
+    if (id === 'mist') {
+      strip([[2,0,33],[33,-25,55],[76,-104,84],[63,-164,98],[89,-206,83]], false, 1);
+      strip([[2,0,33],[45,-28,59],[80,-89,86],[68,-144,91],[87,-185,75]], false, -1);
+    } else {
+      strip([[2,0,33],[33,-25,55],[80,-59,71],[97,-95,82],[116,-131,62]], false, 1);
+      strip([[2,0,33],[34,-22,51],[72,-65,78],[99,-108,83],[115,-151,51]], false, -1);
+    }
     satin.patch(32, 12, (u,v) => {
       const a = PI * (v - .5);
       const r = cos(a) ** .45;

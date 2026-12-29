@@ -184,11 +184,11 @@
     thumb.className='thumb';
     if(!views?.indexed(s)&&!views?.branch(s)){
       thumb.innerHTML=portrait(s.id,s.sprite);
-      if(s.dye){
+      if(s.dye||s.art){
         const img=thumb.querySelector('img');
         img.onload=()=>{
           if(!thumb.isConnected)return;
-          const tinted=flowerDye.tint(img,s.dye);
+          const tinted=petalArt.image(flowerDye.tint(img,s.dye),s);
           if(tinted!==img)img.replaceWith(tinted);
         };
       }
@@ -201,7 +201,7 @@
       if(!img)return;
       const ctx=tile.getContext('2d'),scale=tile.width/Math.max(img.width,img.height);
       ctx.translate(tile.width/2,tile.height/2);ctx.scale(s.flip?-scale:scale,scale);
-      ctx.drawImage(views.indexed(s)?img:flowerDye.tint(img,s.dye),-img.width/2,-img.height/2);
+      ctx.drawImage(petalArt.image(views.indexed(s)?img:flowerDye.tint(img,s.dye),s),-img.width/2,-img.height/2);
     };
     paint();return thumb;
   }
@@ -236,13 +236,14 @@
     const isVase=active==='vases';
     document.querySelector('.material-actions').hidden=active!=='botanical'&&!isVase;
     $('import-material').querySelector('span').textContent=isVase?'上传花器':'上传花材';
-    $('petal-color').hidden=isVase;
+    $('petal-color').hidden=$('petal-details').hidden=isVase;
+    if(active==='wrapping')list.sort((a,b)=>Number(!!petalArt.ribbons[b.id])-Number(!!petalArt.ribbons[a.id]));
     $('glaze-toggle').hidden=!isVase;
     list=list.slice().sort((a,b)=>Number(!!b.src)-Number(!!a.src));
     $('find-flower').hidden=filters.hidden;
     if(!filters.hidden){
-      filters.innerHTML=['全部','主花','配花','枝叶'].map(f=>'<button data-filter="'+f+'" aria-pressed="'+(filter===f)+'">'+f+'</button>').join('');
-      if(filter!=='全部')list=list.filter(f=>f.kind===filter);
+      filters.innerHTML=['全部','新品','主花','配花','枝叶'].map(f=>'<button data-filter="'+f+'" aria-pressed="'+(filter===f)+'">'+f+'</button>').join('');
+      if(filter!=='全部')list=list.filter(f=>filter==='新品'?petalArt.arrivals.has(f.id):f.kind===filter);
     }
     $('swatches').dataset.type=active;
     $('swatches').innerHTML=list.map(f=>{
@@ -271,7 +272,7 @@
     for(const el of $('swatches').children){
       el.classList.toggle('active',el.dataset.pick===key);
     }
-    $('ribbons').hidden=active!=='wrapping';
+    $('ribbons').hidden=!can3D||active!=='wrapping';
     $('layers-button').hidden=active!=='wrapping'||!can3D||!art.isWrap;
     if($('wrap-editor').open){
       if(!art.isWrap||active!=='wrapping')$('wrap-editor').close();else fillLayers();
@@ -279,7 +280,10 @@
     for(const el of $('ribbons').querySelectorAll('button'))el.setAttribute('aria-pressed',el.dataset.ribbon===state.ribbon);
   }
   const dyeTools=$('dye-tools'),picker=$('stem-color'),resetDye=$('reset-dye');
-  if(!can3D)$('stem-tools').before(dyeTools);
+  if(!can3D){
+    $('stem-tools').before(dyeTools);
+    if(vases.some(v=>v.kind==='包装'))document.querySelector('[data-tab=wrapping]').classList.remove('three-only');
+  }
   for(const hex of flowerDye.colors){
     const b=document.createElement('button');
     b.dataset.dye=hex;b.style.backgroundColor=hex;b.title=hex;
@@ -322,6 +326,17 @@
   vaseColor.oninput=()=>art.setVaseDye(vaseColor.value,false);
   vaseColor.onchange=()=>art.setVaseDye(vaseColor.value);
   $('reset-glaze').onclick=()=>art.setVaseDye(null);
+  $('petal-details').onclick=$('petal-quick').onclick=async()=>{
+    const {stems,selected}=art.state;
+    const s=stems.find(f=>f.uid===selected)||stems.at(-1);
+    if(!s)return message('请先添加一枝花。');
+    editStems();
+    if(!selected)art.select(s.uid);
+    try{
+      const src=art.facePreview?.(s)||icon(s.id,s.sprite);
+      await petalArt.open(s,stemName(s),src,details=>art.decorate(s.uid,details));
+    }catch(e){console.error(e);message('无法打开花朵，请重试。')}
+  };
   $('petal-color').onclick=()=>{
     const state=art.state;
     if(!state.stems.length)return message('先选中一枝花，再为它染色。');

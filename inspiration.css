@@ -100,7 +100,7 @@
   letter-spacing:.03em;
 }
 .ins-examples button { background:#efe8de; color:#5d4438 }
-.ins-examples button:hover,.ins-keep:hover,.ins-keep[aria-pressed=true] { color:white; background:#75403d }
+.ins-examples button[aria-pressed=true],.ins-examples button:hover,.ins-keep:hover,.ins-keep[aria-pressed=true] { color:white; background:#75403d }
 .ins-reset { font-size:var(--label-size); font-weight:400; padding:4px 0; color:var(--ins-wine) }
 .ins-reset:hover { text-decoration:underline; text-underline-offset:3px }
 .ins-palette { display:flex; gap:4px; margin:0 0 22px }

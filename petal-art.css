@@ -1,0 +1,68 @@
+#studio #petal-details,#studio #petal-quick{display:inline-flex;align-items:center;gap:5px;color:#853232}
+#studio #petal-details{margin-left:auto}
+#studio #petal-quick{font-size:inherit}
+#studio #dye-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#studio #petal-details svg,#studio #petal-quick svg{width:16px;height:16px;transform:none}
+#studio #filters button{white-space:nowrap;flex:auto;padding-inline:3px}
+#studio #filters{gap:2px}
+#petal-art{
+  --rule:#66432f29;--ink:#4b2a2a;
+  color:var(--ink);font:var(--label-size)/1.5 var(--sans);
+  padding:0;border:none;border-radius:10px;overflow:auto;margin:auto;
+  width:min(94vw,870px);max-width:none;max-height:94dvh;background:#fcf9f2;
+  box-shadow:0 20px 100px #2f100e30;overscroll-behavior:contain
+}
+#petal-art::backdrop{background:#29151464;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#petal-art :is(header,footer){display:flex;align-items:center;gap:16px;padding:15px 28px}
+#petal-art header{border-bottom:1px solid var(--rule)}
+#petal-art header h2{font:500 26px/1.3 var(--serif);margin:0}
+#petal-art .petal-name{color:#8e5249}
+#petal-art header button{margin-left:auto}
+#petal-art svg{width:18px;height:18px;display:block}
+#petal-art .petal-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(284px,1fr)}
+#petal-art .petal-view{display:grid;place-items:center;background:radial-gradient(ellipse at 47% 41%,#fffef8,#f3eddf 72%,#e9dfd0)}
+#petal-art .petal-sheet{position:relative;width:min(92%,56dvh);margin:4% auto;aspect-ratio:1}
+#petal-art .petal-sheet canvas{width:100%;display:block;touch-action:none;cursor:crosshair;filter:drop-shadow(0 14px 10px #633a3019)}
+#petal-art .petal-sheet i{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #fffc;box-shadow:0 0 0 1px #371f2755;pointer-events:none}
+#petal-art .petal-controls{padding:clamp(18px,3vw,34px);display:flex;flex-direction:column;gap:20px}
+#petal-art .petal-tabs{display:flex;border-bottom:1px solid var(--rule)}
+#petal-art .petal-tabs button{flex:1;padding:10px;color:#826861;border-bottom:2px solid transparent}
+#petal-art .petal-tabs button[aria-pressed=true]{color:#802c32;border-color:currentColor}
+#petal-art .petal-inks{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 4px;justify-items:center;padding:4px}
+#petal-art .petal-inks>*{border-radius:100%;width:30px;height:30px;box-shadow:inset 0 0 0 1px #51271a20}
+#petal-art .petal-inks label{position:relative;overflow:hidden;background:conic-gradient(#cf6446,#ffe189,#75c899,#869fec,#cb6693,#cf6446)}
+#petal-art .petal-inks input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#petal-art .petal-inks :is([aria-pressed=true],:focus-within){outline:1px solid;outline-offset:3px}
+#petal-art .petal-gems{display:flex;gap:6px}
+#petal-art .petal-gems button{padding:7px 0;flex:1;border:1px solid transparent;border-radius:6px;background:#eee7dc}
+#petal-art .petal-gems button[aria-pressed=true]{border-color:#92514d}
+#petal-art .petal-gems canvas{display:block;margin:0 auto 3px;width:44px}
+#petal-art .petal-controls>label{display:grid;grid-template-columns:26% 1fr;align-items:center}
+#petal-art input[type=range]{width:100%;min-width:0;margin:0;accent-color:#83373d;cursor:pointer}
+#petal-art p{margin:0;color:#755850;line-height:1.65}
+#petal-art .petal-history{margin-top:auto;display:flex;gap:8px;align-items:center}
+#petal-art [data-op=clear]{margin-left:auto}
+#petal-art :is([data-op=undo],[data-op=redo],[data-op=close]){border-radius:100%;width:36px;height:36px;display:grid;place-items:center}
+#petal-art [data-op=redo] svg{transform:scaleX(-1)}
+#petal-art button:not(:disabled):hover{background-color:#64211c0d}
+#petal-art footer{border-top:1px solid var(--rule);justify-content:flex-end}
+#petal-art footer button{padding:10px 20px;border-radius:32px}
+#petal-art button[data-op=apply]{background:var(--ink);color:#fff9f1}
+#petal-art button[data-op=apply]:hover{background:#733737}
+@media(max-width:900px),(max-aspect-ratio:3/4){
+  #studio #dye-title{flex-basis:auto}
+  #studio #petal-quick{display:none}
+}
+@media(max-width:660px){
+  #petal-art{width:min(94vw,450px)}
+  #petal-art .petal-body{display:block}
+  #petal-art :is(header,footer){padding:8px 16px}
+  #petal-art header h2{font-size:21px}
+  #petal-art .petal-sheet{width:min(40dvh,83%);margin:10px auto}
+  #petal-art .petal-controls{gap:12px;padding:6px 18px 10px}
+  #petal-art .petal-inks{grid-template-columns:repeat(9,1fr);gap:3px;padding:4px 0}
+  #petal-art .petal-inks>*{width:clamp(20px,6vw,28px);height:clamp(20px,6vw,28px)}
+  #petal-art .petal-gems button{display:flex;align-items:center;justify-content:center;gap:3px}
+  #petal-art .petal-gems canvas{width:28px;margin:0}
+  #petal-art p{font-size:13px}
+}

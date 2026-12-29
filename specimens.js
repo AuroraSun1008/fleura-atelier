@@ -34,6 +34,7 @@
   const anemone = ['anemone-front','anemone-side','anemone-half'];
   function sprite(f, i=0) {
     if(f.sprite)return f.sprite;
+    if(window.petalArt?.arrivals.has(f.id))return;
     const n=f.label||'';
     if(f.id==='red-ranunculus')return red[i%red.length];
     if(f.id==='red-anemone')return anemone[i%anemone.length];

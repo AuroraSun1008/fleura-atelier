@@ -17,8 +17,8 @@
   // catalog with the spatial editor even when WebGL isn't available.
   const photos = !!(window.flora3D && window.vessels3D && window.paintPhotoStage && window.hitPhotoStage);
   window.registerFlatAsset = item => {
-    if (!photos || item.kind === '包装') return;
-    const isVase = item.kind === '花器';
+    if (!photos) return;
+    const isVase = item.kind === '花器' || item.kind === '包装';
     const list = isVase ? window.vases : window.flowers;
     const map = isVase ? vases : flowers;
     const index = list.findIndex(entry => entry.id === item.id);
@@ -293,6 +293,8 @@
         };
         if (photos && row.sprite) item.sprite = row.sprite;
         if (isDye(row.dye)) item.dye = row.dye;
+        const art=window.petalArt?.clean(row.art);
+        if (art) item.art=art;
         constrain(item);
         stems.push(item);
         seen.add(item.uid);
@@ -438,6 +440,13 @@
         layer.width = layer.height = target.canvas.width;
         window.paintPhotoStage(layer, front());
         target.drawImage(layer, 0, 0, W, W);
+      },
+      decorate(uid, art) {
+        const s=selection();
+        if (s?.uid!==uid) return;
+        const before=checkpoint();
+        if (art) s.art=art; else delete s.art;
+        commit(before);
       },
       dye(hex, final = true) {
         const s = selection();
