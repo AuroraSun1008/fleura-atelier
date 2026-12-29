@@ -62,6 +62,8 @@
        slot:u*1.6,size:clamp(530*r/span/f.r,.47,1.6),yaw:Math.round(u*89),tilt:Math.round(27-t*38),roll:Math.round(11*Math.cos(3*i)),flip:false,
        opening:0,crystals:w.id==='brilliant'&&id==='double-lily'?2:0};
    });
+   // Let an authored arrangement refine the inferred depth and petal colour.
+   if(m.pose)models.forEach(m.pose);
    if(w.id==='sample-0')models.forEach((s,i)=>crimsonMap.register(s,i,info(s.id)));
    m.models=models;
    // Use the model inferred from the photograph when no depth study exists.

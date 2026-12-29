@@ -14,19 +14,39 @@
     uniform vec2 screen;
     out vec2 p;
     out vec3 viewPos;
+    out vec3 bladeNormal;
     out vec4 tint;
     out vec2 fx;
     mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+    vec3 orient(vec3 v){
+      v.xz=rot(turn.y)*v.xz;
+      v.yz=rot(turn.x)*v.yz;
+      v.xy=rot(turn.z)*v.xy;
+      return v;
+    }
     void main(){
       p=uv; tint=color; fx=detail;
       float f=detail.y;
       // Cup the blade across the midrib. The lip curls back towards the light.
       vec3 v=vec3(p.x*turn.w, p.y, .22*p.x*p.x-.115*p.y*p.y
         + .09*p.x*p.y*sin(f) + .032*cos(p.x*5.+f)*p.y);
-      v.xz=rot(turn.y)*v.xz;
-      v.yz=rot(turn.x)*v.yz;
-      v.xy=rot(turn.z)*v.xy;
-      viewPos=v*point.w;
+      bladeNormal=vec3(0.,0.,1.);
+      if(f>34.){
+        // The opening poppy has paper-thin fluted blades and a shallow seed cup.
+        float lip=smoothstep(-.7,.94,p.y);
+        float fold=atan(p.x,1.5+p.y);
+        float wave=.14*sin(9.*fold+f)+.064*cos(18.*fold-f)+.056*sin(f+p.y*4.);
+        v.z+=lip*wave;
+        // Smooth tangent normals keep the close-up highlights off the mesh seams.
+        vec2 slope=vec2(.44*p.x-.16*sin(p.x*5.+f)*p.y,-.23*p.y+.032*cos(p.x*5.+f))+.09*p.yx*sin(f);
+        vec2 axis=vec2(1.5+p.y,-p.x);
+        slope+=lip*(1.26*cos(9.*fold+f)-1.152*sin(18.*fold-f))*axis/dot(axis,axis);
+        float u=clamp((p.y+.7)/1.64,0.,1.);
+        slope.y+=.224*lip*cos(f+p.y*4.)+6.*u*(1.-u)*wave/1.64;
+        bladeNormal=orient(vec3(-slope.x/turn.w,-slope.y,1.));
+        if(f>68.)v.z=.09*(1.-dot(p,p));
+      }
+      viewPos=orient(v)*point.w;
       float scale=1./max(.12,1.-(viewPos.z+point.z)/max(screen.x,screen.y));
       vec2 outPos=point.xy+viewPos.xy*scale;
       gl_Position=vec4((outPos/screen*2.-1.)*vec2(1,-1),0.,1.);
@@ -35,18 +55,57 @@
     precision highp float;
     in vec2 p;
     in vec3 viewPos;
+    in vec3 bladeNormal;
     in vec4 tint;
     in vec2 fx;
     out vec4 outColor;
+    // Two irregular ranks of golden anthers on fine, dark filaments.
+    vec4 stamens(vec2 q){
+      float r=length(q), a=atan(q.y,q.x);
+      float aa=max(.007,fwidth(r)*.64);
+      vec3 c=vec3(.11,.022,.045);
+      float alpha=1.-smoothstep(.43,.84,r);
+      for(int i=0;i<2;i++){
+        float row=float(i), k=(a+.24*row)*(33.-8.*row)/6.2831853;
+        float idx=floor(k+.5);
+        float id=mod(idx,33.-8.*row);
+        float phase=3.2*sin(id*2.24+row)+id*8.24;
+        float along=.88-.207*row+.077*sin(phase);
+        float across=(k-idx+.14*sin(phase+r*3.))*(.19+.06*row)*r;
+        float thread=(1.-smoothstep(.008,.009+aa,abs(across)))*step(r,along);
+        c=mix(c,vec3(.93,.43,.08)*(.43+.51*r),thread);
+        float head=length(vec2(across*1.45,r-along));
+        float pollen=1.-smoothstep(.058-aa,.061+aa,head);
+        vec3 gold=mix(vec3(1.,.85,.37),vec3(.74,.30,.04),smoothstep(-.05,.049,r-along));
+        c=mix(c,gold*(.91+.16*cos(phase)),pollen);
+        alpha=max(alpha,max(thread,pollen));
+      }
+      float rib=cos(12.*a+.2*sin(5.*a)+1.1*r);
+      float cap=1.-smoothstep(.32-aa,.32+aa,r-.023*rib);
+      vec3 seed=vec3(.29,.28,.084)*(1.+.22*rib-.93*q.y-.76*q.x);
+      seed+=vec3(.69,.48,.14)*smoothstep(.35,1.,rib)*smoothstep(.06,.30,r);
+      return vec4(mix(c,seed,cap),alpha);
+    }
     void main(){
       float seed=fx.y;
+      if(seed>68.){
+        outColor=stamens(p);
+        outColor.a*=tint.a;
+        return;
+      }
       vec2 xy=vec2(p.x/(1.+.18*p.y+.03*sin(seed+p.y*4.)),p.y);
       float a=atan(xy.x,xy.y);
       float r=length(xy)+.023*sin(3.*a+seed)+.015*cos(7.*a+seed)+.007*sin(10.*a);
       r+=.055*exp(-25.*a*a);
+      float pleat=atan(p.x,p.y+1.52);
+      float lip=smoothstep(-.67,.64,p.y);
+      if(seed>34.){
+        r+=lip*(.041*sin(6.*a-seed)+.023*cos(13.*a+seed)+.015*sin(23.*a-seed)
+          +.007*sin(39.*a+2.*seed)+.004*sin(66.*a+seed));
+      }
       float blur=fx.x+clamp(fwidth(r)*.55,.002,.2);
       float alpha=1.-smoothstep(.964-blur, .964+blur,r);
-      vec3 n=normalize(cross(dFdx(viewPos),dFdy(viewPos)));
+      vec3 n=normalize(seed>34.?bladeNormal:cross(dFdx(viewPos),dFdy(viewPos)));
       if(n.z<0.)n=-n;
       float diffuse=dot(n,vec3(-.50,-.55,.67));
       float lighting=.73+.26*diffuse+.12*p.y-.11*p.x+.062*sin(p.x*5.+seed);
@@ -60,12 +119,18 @@
       c+=vec3(.34,.065,.048)*(thin*(.45+key)+grazing*.37);
       c+=vec3(1.,.56,.36)*(.069*pow(max(0.,diffuse),8.)+
          (.17+.46*key)*smoothstep(.874,.973,r)*(.23+.77*thin)*(1.-smoothstep(.04,.23,blur)));
+      if(seed>34.){
+        float crease=sin(38.*pleat+seed+.74*sin(12.*pleat-p.y*3.));
+        float fibre=sin(197.*pleat+seed+1.2*crease);
+        c+=vec3(.11,.042,.024)*lip*(crease+.26*fibre+.64*sin(17.*pleat-seed));
+        c=mix(vec3(.14,.018,.056),c,smoothstep(-.83,-.38,p.y+.53*p.x*p.x+.05*crease));
+      }
       if(alpha<.006)discard;
       outColor=vec4(c,alpha*tint.a);
     }`;
 
   // Geometry comes straight from each flower in the arrangement. Keep the
-  // original opening shader separate so the rose still folds on its own timeline.
+  // opening shader separate so the poppy folds on its own timeline.
   const surfaceVertex=`#version 300 es
     precision highp float;
     layout(location=0) in vec3 pos;
@@ -371,7 +436,7 @@
       }
       return {vao,count:indices.length,type:indices.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
     }
-    const grid=[],faces=[],steps=14;
+    const grid=[],faces=[],steps=22;
     for(let y=0;y<=steps;y++) for(let x=0;x<=steps;x++){
       grid.push((x/steps-.5)*2.93,(y/steps-.5)*2.93);
       if(x*y){
@@ -454,6 +519,7 @@
   function fallback(canvas){
     const ctx=canvas.getContext('2d'),images=new Map();
     const shape=new Path2D('M0 -.96C.55 -.72 1.24 -.12 .96 .54C.75 1.1 .28 1.02 0 .91C-.58 1.18 -1.07 .66 -1 .14C-.93 -.36 -.4 -.94 0 -.96Z');
+    const poppyBlade=new Path2D('M0 -.96C.55 -.91 1.15 -.18 1 .33 Q.94 .47 .96 .54 Q.8 .61 .79 .72 Q.69 .72 .63 .83 Q.56 .78 .49 .89 Q.24 .88 .19 .98 Q.06 .93 0 .96 Q-.12 .91 -.26 .98 Q-.35 .87 -.54 .89 Q-.65 .78 -.75 .8 Q-.74 .72 -.9 .62 Q-.85 .53 -1 .43 C-1.08 -.15 -.64 -.91 0 -.96Z');
     return(batch,w,h)=>{
       ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
       ctx.clearRect(0,0,w,h);
@@ -468,10 +534,37 @@
           ctx.globalAlpha=alpha*(1-blur*.6);
           ctx.drawImage(images.get(key),-1,-1,2,2);ctx.restore();continue;
         }
+        if(row[13]>68){
+          ctx.globalAlpha=alpha;
+          ctx.fillStyle='#2c1119';ctx.beginPath();ctx.arc(0,0,.72,0,TAU);ctx.fill();
+          for(let i=0;i<58;i++){
+            const a=i<33?i*TAU/33:i*TAU/25+.17;
+            const d=(i<33?.88:.67)+.075*sin(2.3*i);
+            ctx.strokeStyle='#983e13';ctx.lineWidth=.017;
+            ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(d*cos(a),d*sin(a));ctx.stroke();
+            ctx.fillStyle=i%3?'#f6b233':'#ffdc87';
+            ctx.beginPath();ctx.arc(d*cos(a),d*sin(a),.047,0,TAU);ctx.fill();
+          }
+          ctx.fillStyle='#98802a';ctx.beginPath();ctx.arc(0,0,.32,0,TAU);ctx.fill();
+          ctx.restore();continue;
+        }
         const grad=ctx.createLinearGradient(.3,-1,-.45,1);
         for(let [d,f] of [[0,.38],[.57,.95],[1,1.27]]) grad.addColorStop(d,'rgb('+[r,g,b].map(c=>Math.round(c*f*255)).join(',')+')');
-        ctx.globalAlpha=alpha*(1-blur*.6);ctx.fillStyle=grad;ctx.fill(shape);
-        ctx.strokeStyle='rgba(255,186,124,.6)';ctx.lineWidth=.048;ctx.stroke(shape);
+        const blade=row[13]>34?poppyBlade:shape;
+        ctx.globalAlpha=alpha*(1-blur*.6);ctx.fillStyle=grad;ctx.fill(blade);
+        if(blade===poppyBlade){
+          const shadow=ctx.createRadialGradient(0,-.94,.18,0,-.94,1.88);
+          shadow.addColorStop(0,'#25101c');shadow.addColorStop(.56,'rgba(128,7,15,.18)');
+          shadow.addColorStop(1,'rgba(255,216,90,.18)');
+          ctx.fillStyle=shadow;ctx.fill(blade);
+          ctx.clip(blade);
+          for(let j=-23;j<24;j++){
+            ctx.beginPath();ctx.moveTo(0,-1.05);ctx.lineTo(j*.073,1.14);
+            ctx.strokeStyle=j%3?'rgba(86,7,21,.095)':'rgba(255,190,119,.12)';
+            ctx.lineWidth=.022+.013*sin(j);ctx.stroke();
+          }
+        }
+        ctx.strokeStyle='rgba(255,186,124,.6)';ctx.lineWidth=.035;ctx.stroke(blade);
         ctx.restore();
       }
     };
@@ -502,6 +595,12 @@
   ];
   // A plate may use the same structural stem for different cultivars.
   // Prefer its actual photographed cultivar, including older saved labels.
+  // Reuse the same small palette of detached petals for the new dyes.
+  const coverTints={
+    '#63132b':'wine-globe','#fab25b':'caramel','#5953a5':'blue',
+    '#f8c6bb':'pale-pink','#c82758':'fuchsia','#e9919e':'garden-blush',
+    '#f3b4b6':'pale-pink','#d33561':'fuchsia','#e13b62':'fuchsia'
+  };
   function tintFor(label,sprite){
     if(/^红底白边/.test(label))return 'red-rim';
     if(/^墨绿/.test(label))return 'dark-green';
@@ -549,7 +648,9 @@
       const id=/剑兰/.test(label)?'gladiolus':specimen?.id||(typeof stem==='string'?stem:stem.id);
       const item=catalog.find(it=>it.id===id);
       if(!item)continue;
-      const tone=tintFor(label,sprite);
+      // The poppies shed their petals. Keep the berry clusters on the stems.
+      if(id==='berries'&&stem.uid?.startsWith('cinder-'))continue;
+      const tone=coverTints[stem.dye]||tintFor(label,sprite);
       const color=rgb(tone?tints[tone].slice(6,12):item.color.slice(1));
       const foliage=item.kind==='枝叶';
       const small=['gypsophila','lavender','berries','delphinium','craspedia','jasmine'].includes(id)||id.endsWith('hydrangea');
@@ -674,39 +775,66 @@
       const row=[x,y,z,size,rx,ry,rz,aspect,...shade,opacity,blur,p.f*17];
       row.species=species;row.order=order;batch.push(row);
     }
+    const poppy=['d51d25','e84a34','ce1529','f05a40','ca1925','e33229','b91724','ed4a33','d51c28','85132b'].map(rgb);
     function opening(t){
-      let r=Math.min(h*.168,w*.238);
-      const acceleration=pow(sat((t-2.36)/.84),3.8);
-      const zoom=1+acceleration*4.8;
-      const travel=ease((t-2.92)/.42);
-      const cx=w*.5,cy=h*(.49-.05*ease((t-.67)/1.34)+.04*travel);
-      const lens=Math.max(w,h);
-      for(const p of pieces){
-        const {a,b,c,d,e,f,g,rank,az}=p;
-        const pull=ease((t-.61-rank*.42-b*.14)/(.72+.15*g));
-        // Leave space between the free blades. The recessed rows only come
-        // into view as the flower folds, preserving the full layered corolla.
-        const visibility=p.i%3===0?ease((pull-.28)/.6):1;
-        if(!visibility)continue;
-        let turn=az+sin(t*1.45)*.08+acceleration*.78;
-        const orbit=TAU*(p.i+.91*(a-.5))/pieces.length+t*(.49+.16*(b-.5))+.055*sin(p.i*.29);
-        const delta=orbit-turn;
-        const angle=turn+(1-pull)*(delta-TAU*Math.round((orbit+(1.2-t)*(.49+.16*(b-.5))-az)/TAU)+pull*1.32);
-        const radius=.404+.124*(d-.5)+.017*sin(t*2.6+43*g)+.017*cos(orbit*5.);
-        let distance=mix(unit*radius,r*(.046+rank*.709),pull);
-        let z=mix(lens*(c-.5)*.65,0,pull);
-        const fling=travel*(.21+.92*b)+Math.max(0,t-3.36)*(.68+d*.64);
-        distance=distance*mix(zoom,1,travel)+fling*unit*.84;
-        z+=lens*Math.min(.69,fling*(.28+.42*f));
-        const stretch=1+(w>h?.035:-.025)*(1-pull);
-        const s=mix(unit*(.009+.017*g),r*(.082+.203*rank)*(.88+.22*f),pull);
-        const petalAngle=mix((e-.5)*2.7+t*(c*2.8-1.4),.76-.34*rank+.17*b,pull)+fling*(b-.5)*8;
-        put(cx+distance*cos(angle)*stretch,cy+distance*sin(angle),z,s*mix(zoom,.99+.34*c,travel),
-          petalAngle,(1-pull)*((f-.5)*3.5+t*1.26)+.25+.31*rank+fling*a*5,
-          angle-PI/2+.36+(1-pull)*f*5.5+travel*e*5,mix(.64+.31*b,1.05,pull),p,
-          palettes[0][p.i%6],visibility*(1-ease((t-3.25-b*.27)/.68)),.01+(1-pull)*.11*c*c+travel*c*.41,
-          mix(z,-rank*50+az,pull)+fling*f*220);
+      const lens=Math.max(w,h),r=Math.min(h*.236,w*.353);
+      const cx=w*.5,cy=h*(.444-.02*ease((t-.8)/1.05));
+      const push=pow(sat((t-2.36)/.85),3.5);
+      const zoom=1+4.7*push;
+      const turn=.12*sin(1.7*t)-.4*push;
+      // Release a few light blades from behind the cup as the camera passes it.
+      if(t>3.03){
+        for(let i=78;i<94;i++){
+          const p=pieces[i],fly=t-3.03;
+          const az=TAU*((i-78+.64*p.f)/16)+fly*(p.a-.46)*1.36;
+          const distance=.082+.72*fly*(.45+p.g);
+          const z=.51*p.d-.16+.38*fly;
+          put(cx+w*distance*cos(az),cy+h*(distance*sin(az)+.12*fly*fly),z*lens,
+            unit*(.009+.016*p.g),3*p.d+fly*2.23,1.4*p.f+fly*3.5,az+fly*3*p.d,.68+.16*p.a,
+            p,poppy[i%10],1-ease((fly-.43-.33*p.e)/.47),.025+.75*z*z,-4);
+        }
+        if(t>3.74)return;
       }
+      // Two opposing currents. Their crests meet at different depths. Only
+      // the front blades slow down and curl around the seed capsule.
+      for(let i=0;i<78;i++){
+        const p=pieces[i], {a,b,c,d,e,f,g}=p;
+        const side=i%2?1:-1;
+        const start=i<9?-side*(.10+.29*a):((i-9)/69-.5)*1.29;
+        const u=start+(b-.5)*.034+side*(t-.52)*(.34+.068*d);
+        const wave=sin(5.7*u+.53*t+.14*side);
+        const depth=.31*cos(u*5.8+side*2.3+t*.58)+.47*(c-.5);
+        const x=cx+w*u;
+        const y=cy+h*(side*(.20*wave+.056*u)+(.072+.079*a)*(d-.5)+.046*sin(2.5*t+15*a));
+        const s=unit*(.009+.021*g*g+.009*c);
+        const rx=(b-.5)*2.4+t*(c-.47)*4,ry=f*4+side*t*(1+1.8*e);
+        if(i>=9){
+          const alpha=1-ease((t-.76-.74*a)/.88);
+          if(alpha)put(x,y,lens*depth,s,rx,ry,4*g+t*side+.6*wave,.71+.26*b,p,poppy[i%10],
+            alpha,.009+.72*depth*depth,lens*(depth-.55));
+          continue;
+        }
+        const inner=i>=5;
+        const pull=ease((t-.21-.31*g-(inner?.21:0))/(1.02+.19*c));
+        const stretch=ease((t-1.28-.21*f)/.88);
+        const az=(inner?(i-5)*TAU/4+.32:i*TAU/5-.29)+turn+.2*(a-.5);
+        const open=az+(1-pull)*side*1.3;
+        const peel=ease((t-3.02-.065*b)/.43);
+        const fling=peel*(.55+.81*c)+Math.max(0,t-3.29);
+        const size=r*(inner?.464:.573)*(.96+.12*d);
+        const offset=size*(.68+.122*stretch+.092*d)*zoom+lens*fling*.71;
+        const z=mix(depth*lens,0,pull);
+        const px=cx+offset*cos(open+peel*(a-.5));
+        const py=cy+.87*offset*sin(open+peel*(a-.5));
+        const tilt=(inner?.94:.56)+.36*(e-.5)+.34*sin(az)-.24*stretch+.04*sin(t*4+8*g);
+        put(mix(x,px,pull),mix(y,py,pull),z,mix(s,size*Math.min(zoom,2.9),pull),
+          mix(rx,tilt,pull)+fling*(b-.5)*3,mix(ry,.45*(f-.5),pull)+fling*e*3,
+          open-PI/2+.24*(c-.5)+(1-pull)*side*(2+g*3)+fling*side,
+          mix(.78,1.12+.17*b,pull),{f:2+f},poppy[i],1-ease((t-3.19-.18*b)/.62),
+          .007+.54*(1-pull)*depth*depth+.15*push+.46*peel,i);
+      }
+      const heart=ease((t-1.24)/.46);
+      put(cx,cy,0,r*.244*heart*zoom,.54,.19,turn,1,{f:5},poppy[0],heart*(1-ease((t-3.02)/.16)),0,12);
     }
     // A single travelling frame carries both the bouquet and its petals.
     // Start with nonzero velocity. The wind then opens up the silhouette

@@ -17,7 +17,16 @@
   const {homeLetters}=studio;
   const letterIndex=new Map(homeLetters.map((w,i)=>[w.id,i]));
   // Cover slots are independent of the original eight scene and #letter-N IDs.
-  const covers=[0,1,4,7].map(i=>homeLetters[i]);
+  const covers=window.fleuraCovers;
+  const accents={cinder:'#ffad8b',nocturne:'#445c93',solstice:'#895520',cherie:'#ffb4c3'};
+  const stories={
+    cinder:    ['余烬之舞','ONE|LAST|waltz.','夜深了，裙摆上还留着一点火光。','Scarlet poppies · calla lilies · red berries','A night of dancing','I missed a step when you smiled.'],
+    nocturne:  ['蓝色时刻','STAY|UNTIL|blue hour.','天还没黑，月亮先到了。','Blue irises · ivory tulips · delphinium','A long walk home','Let’s take the long way home.'],
+    solstice:  ['夏至来信','THE|LONGEST|day.','把一年里最长的白昼折进信封。','Daffodils · apricot tulips · daisies','A summer reunion','There’s still sun on the kitchen table.'],
+    cherie:    ['莓果心事','WITH|LOVE,|Chérie.','轻轻解开缎带，花里藏着一颗心。','Peonies · sweet peas · star jasmine','A love letter','You always keep the ribbon.']
+  };
+  covers.forEach((w,slot)=>letterIndex.set(w.id,[0,1,4,7][slot]));
+  const story=(id,i)=>stories[id]||scenes[i];
   const springWorks=studio.examples.filter(w=>w.id.startsWith('anna-')).sort((a,b)=>+a.id.slice(5)- +b.id.slice(5));
   const springNumber=id=>fmt(springWorks.findIndex(w=>w.id===editions.canonical(id)));
   const sat=x=>Math.min(1,Math.max(0,x));
@@ -123,7 +132,7 @@
   for(const [slot,entry] of covers.entries()){
     const image=new Image(); image.src=editions.photo(entry);
     bouquetLight.prepare(entry.id,image);
-    image.alt=scenes[themeFor(entry)][13];image.draggable=false;
+    image.alt=entry.data.title;image.draggable=false;
     const button=document.createElement('button');
     button.dataset.jump=slot;button.title=image.alt;button.append(image);
     $('lineup').append(button);
@@ -158,7 +167,7 @@
       return {key,work,edge,
         background:'radial-gradient(ellipse at 53% 46%,'+mid+', '+edge+' 94%)',
         ink:dark?'#fff7ec':work?'#392e28':ink,
-        accent:dark?(work?'#e3cfba':i===0?'#f09a86':accent):work?'#914a46':accent,
+        accent:accents[key]||(dark?(work?'#e3cfba':i===0?'#f09a86':accent):work?'#914a46':accent),
         shadow:dark?'#0004':'#52311c2b'};
     }
     return {key,work,edge:base,ink,accent,shadow,
@@ -170,8 +179,11 @@
     index=i;body.classList.remove('crimson','inspecting','original','frontispiece','has-art','heart');
     const current=custom(),data=current?.data;
     wind.setBouquet?.(i,data?.stems);
-    const [theme,title,verse,flowers,occasion,note]=scenes[i],alt=scenes[i][13];
     const {key,work,ink,accent,shadow,background,edge}=appearance(i,current);
+    const [theme,title,verse,flowers,occasion,note]=story(key,i);
+    const alt=stories[key]?theme:scenes[i][13];
+    body.dataset.cover=key;
+    body.classList.toggle('hand-tied',!!stories[key]);
     body.dataset.scene=i;
     body.style.setProperty('--ink',ink);
     body.style.setProperty('--accent',accent);
@@ -192,14 +204,16 @@
     body.classList.toggle('has-art',!!photo);
     body.classList.toggle('original',!!work&&!!editions.byId[key]?.original);
     body.classList.toggle('crimson',key==='sample-0'||(!current&&i===0));
-    body.classList.toggle('heart',key==='study-2');
-    $('gift').hidden=key!=='study-2';
+    const tied=key==='study-2'||key==='cherie';
+    body.classList.toggle('heart',tied);
+    $('gift').hidden=!tied;
     parcel.reset();
-    $('bunch').ariaLabel=key==='study-2'?'解开蝴蝶结':'轻摇花束';
+    $('bunch').ariaLabel=tied?'解开蝴蝶结':'轻摇花束';
     spinning=false;spinAngle=data?.angle||0;
     body.classList.toggle('custom',!!work);
     $('flowers').hidden=!!work&&!photo&&studio.can3D;$('live-work').hidden=!!photo||!work||!studio.can3D;
     $('flowers').src=photo||work?.thumb||editions.photo(homeLetters[i]);
+    if(!work&&key==='sample-0')bouquetLight.prepare(key,$('flowers'));
     bouquetLight.show(work?null:key);
     $('flowers').dataset.finishId=data?.finishId||'';
     if(data?.finishId&&!data.changes)finishing.restore(data.finishId,$('flowers'));
@@ -340,7 +354,7 @@
     shakeTime=now;sound.chime('place');
     if(reduce.matches&&!film)return;
     const r=$('specimen').getBoundingClientRect();
-    wind.shake(now,r.x+r.width*.5,r.y+r.height*.31,index,film ? .42 : .9);
+    wind.shake(now,r.x+r.width*.5,r.y+r.height*.31,index,film ? .29 : .9);
     wake();
   }
   function fadePart(node,x,dy=15){
@@ -402,7 +416,7 @@
       node.style.filter=a>.998?'none':'blur('+((1-a)*7)+'px)';
     }
     const rect=boardRect??(boardRect=$('specimen').getBoundingClientRect());
-    if(!body.classList.contains('art-only')&&(!custom()||body.classList.contains('frontispiece')||body.classList.contains('original'))){
+    if(!body.classList.contains('hand-tied')&&!body.classList.contains('art-only')&&(!custom()||body.classList.contains('frontispiece')||body.classList.contains('original'))){
       // Clear both strands before the wipe reaches the binding. Reveal them
       // only once the incoming flowers have passed through the mask.
       const silk=shape?1-ease((now-animation.start-.04)/.13):ease((incoming-.25)/.75)*(1-exit);
@@ -414,7 +428,9 @@
     if(reduce.matches&&!film)parcel.render(now,true);
     $('bunch').ariaLabel=open?'重新系好':'解开蝴蝶结';
     if($('cursor').classList.contains('shake'))$('cursor').firstElementChild.textContent=open?'系好':'解开';
-    $('verse').textContent=open?'原来，喜欢是薄荷色的。':scenes[index][2];
+    const key=body.dataset.cover;
+    const message=key==='cherie'?'这颗心，刚好藏得下你。':'原来，喜欢是薄荷色的。';
+    $('verse').textContent=open?message:story(key,index)[2];
   }
   function playTimeline(){
     const p=now-film.start;
@@ -581,8 +597,11 @@
     },
     compose:()=>compose(custom()||homeLetters?.[index]),
     inspire:()=>studio.inspire(),
-    notes:()=>categories.notes(custom(),()=>compose(custom()),
-      body.classList.contains('frontispiece')?[scenes[index][3],'“'+scenes[index][5]+'”']:null),
+    notes:()=>{
+      const entry=story(body.dataset.cover,index);
+      categories.notes(custom(),()=>compose(custom()),
+        body.classList.contains('frontispiece')?[entry[3],'“'+entry[5]+'”']:null);
+    },
     atelier:()=>atelier(),back:home,
     save:()=>studio.save(),export:()=>studio.export(),
     album:()=>{stopReel();studio.album({edit:compose,preview:viewWorks,home,examples:()=>visitShop(0,'book')})},
@@ -598,7 +617,8 @@
     last=0;
     if(mode==='home'&&screen==='letter'){
       const pinned=studio.featured.map(w=>w.id||w);
-      if(pinned.length?deck?.map(w=>w.id||w).join()!==pinned.join():deck?.length!==covers.length)home();
+      const expected=pinned.length?pinned:covers.map(w=>w.id);
+      if(deck?.map(w=>w.id||w).join()!==expected.join())home();
     }
     bookmarks();wake();
   });
@@ -755,15 +775,18 @@
       return true;
     }
     const letter=/^#letter-(\d+)$/.exec(location.hash);
-    if(letter&&homeLetters[+letter[1]-1]){
+    const slot=letter?Number(letter[1])-1:-1;
+    const archive=slot<homeLetters.length,at=archive?slot:slot-homeLetters.length;
+    const collection=archive?homeLetters:covers;
+    if(collection[at]){
       for(const d of document.querySelectorAll('dialog[open]'))d.close();
-      viewWorks(homeLetters,+letter[1]-1);return true;
+      viewWorks(collection,at);return true;
     }
     const flower=({'#crimson-ranunculus':15,'#crimson-anemone':19})[location.hash];
     if(location.hash==='#crimson-home'||location.hash==='#crimson'||location.hash==='#crimson-view'||flower!=null){
       const red=homeLetters[0];
       home();
-      if(custom()?.id!=='sample-0')viewWorks(covers);
+      if(custom()?.id!=='sample-0')viewWorks(homeLetters);
       for(const d of document.querySelectorAll('dialog[open]'))d.close();
       if(location.hash==='#crimson-view')focusArt(true);
       else if(location.hash!=='#crimson-home')compose(red,flower);

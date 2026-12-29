@@ -750,7 +750,7 @@
     },
     can3D,message,examples,homeLetters,isStarred,displayName,isCustomTitle,picture,lookup,pin,saveWork:save,
     rememberFinish,previewList,isAI,sourceData,
-    get featured(){return pins.map(id=>byId(id)??(id.startsWith('sample-')?id:null)).filter(Boolean)},
+    get featured(){return pins.map(id=>byId(id)??examples.find(w=>w.id===id)).filter(Boolean)},
     get saved(){return [...saved]},
     open(work){
       let data=isAI(work)?sourceData(work.data):work?.data;

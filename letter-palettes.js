@@ -2,6 +2,12 @@
 // Colours follow the petals, vessel and ribbon together, including the
 // negative space inside open arrangements and the ends of long ties.
 window.letterPalettes = Object.freeze({
+  // Fleura's original film
+  cinder:    ['#653c47', '#180f20', true],
+  nocturne:  ['#f4f7ff', '#b3bfd9', false],
+  solstice:  ['#fff8e0', '#d4dfb9', false],
+  cherie:    ['#814155', '#35101f', true],
+
   // The first six letters and two archive bouquets
   'sample-0': ['#264548', '#0b191d', true],  // 把喜欢说出口
   'sample-1': ['#fff6e9', '#dbc1bc', false], // 把话说轻一点

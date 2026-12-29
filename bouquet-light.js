@@ -1,6 +1,5 @@
-// White, blush and mint are illustrated plates. Use their registered flower
-// masks and two scales of local relief to light the folds without lighting the
-// paper. The scarlet cover uses the actual 3D heads (crimsonViews.litCrown).
+// Use registered flower masks and local relief to light folds without lighting
+// the paper. The archived scarlet letter uses its 3D heads instead.
 (() => {
   'use strict';
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -26,6 +25,9 @@
       height[i]=(.27*rgba[j]+.58*rgba[j+1]+.15*rgba[j+2])/255;
     }
     const left=g.createImageData(w,h),right=g.createImageData(w,h);
+    // Fine petal texture already carries highlights on the new covers.
+    // Use softer grazing light here to avoid turning that texture into glitter.
+    const gain=marks.lightGain??1;
     const wide=5*w;
     for(let i=wide;i<height.length-wide;i++){
       const j=i*4,part=labels[j];
@@ -38,8 +40,8 @@
       for(let side=-1;side<=1;side+=2){
         const pixels=side===1?right.data:left.data;
         const facing=clamp(.58+1.16*(dy-side*dx));
-        const rim=thin*(.31+.69*facing);
-        const occlusion=clamp((.84-l)*2.7)*(.12+.21*(1-facing));
+        const rim=gain*thin*(.31+.69*facing);
+        const occlusion=gain*clamp((.84-l)*2.7)*(.12+.21*(1-facing));
         pixels[j]=rgba[j]*(1-occlusion)+rim*124;
         pixels[j+1]=rgba[j+1]*(1-occlusion)+rim*108;
         pixels[j+2]=rgba[j+2]*(1-occlusion)+rim*92;
@@ -78,7 +80,7 @@
       pair[1].style.opacity=amount;
     }
     function light(x){
-      if(active==='study-2'){
+      if(active==='study-2'||active==='cherie'){
         layer.style.scale=flowers.style.scale;
         layer.style.opacity=flowers.style.opacity;
       }
