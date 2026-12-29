@@ -13,7 +13,7 @@
     '本机生成不上传内容，也不使用补充说明。':'Local rendering uses no uploads or notes.',
     '发送给 OpenAI 并生成':'Send to OpenAI','重新检测':'Check again',
     '正在检查 AI 试用名额，首次连接可能需要一分钟。':'Checking AI trial access. The first connection can take a minute.',
-    '今天的试用名额已用完，请明天再试。':'Today’s trial limit has been reached. Please try again tomorrow.',
+    '本日或本月的试用名额已用完，可继续在本机生成。':'The daily or monthly trial limit has been reached. You can still render locally.',
     'AI 正忙，请稍后再试。':'AI is busy. Please try again shortly.',
     'AI 包装暂不可用，可继续在本机生成。':'AI finishing is unavailable. You can still render locally.',
     '请检查花作图片和补充说明后再试。':'Check your artwork and notes before trying again.',
@@ -184,7 +184,7 @@
   }
 
   const failures = {
-    quota: '今天的试用名额已用完，请明天再试。',
+    quota: '本日或本月的试用名额已用完，可继续在本机生成。',
     busy: 'AI 正忙，请稍后再试。',
     invalid: '请检查花作图片和补充说明后再试。',
     timeout: '等待 AI 图片超时，本次请求可能已使用一次试用名额。',
